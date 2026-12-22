@@ -1,3 +1,4 @@
+import { breathe } from './boot.js';
 import * as THREE from 'three';
 import { RNG, Builder, Pool, xf, lin, lerp, clamp, surf, free } from './util.js';
 import { L } from './textures.js';
@@ -156,15 +157,15 @@ function river(c, scene) {
 export function lampPost(c, x, z, y = .15) { const v = c.v; v.mat('#2d3336', .5, .5).cyl(x, y + 1.9, z, .055, 3.8, 8).cyl(x, y + .15, z, .13, .3, 8).box(x, y + 3.75, z, .7, .05, .05); v.mat('#ffe2b0', .4, 0, 0, .8).sph(x - .33, y + 3.62, z, .13, .13, .13, 8).sph(x + .33, y + 3.62, z, .13, .13, .13, 8); col(x, y + 1.8, z, .08, 1.8, .08); city.lamps.push([x, y + 3.6, z, 6]); }
 function shrine(c, x, z) { c.v.mat('#e9dfc8', .7).box(x, .5, z, 3.4, .7, 3.4).box(x, 1.8, z, 2.3, 2, 2.3); c.v.mat('#3a2418', .8).box(x, 1.65, z + 1.16, .9, 1.6, .05); shikhara(c.v, x, 2.8, z, 2.3, 4.2, r.pick(['#f2e7d2', '#eaa04a', '#e8c9a8'])); col(x, 2, z, 1.4, 2, 1.4); }
 
-export function buildCity(scene) {
+export async function buildCity(scene) {
   const F0 = new Frame(0, 0, 0), g = new Chunk(), S = roadsZ[2].c + roadsZ[2].w / 2; F0.flat(g.a, X0, Z0, X1 + 160, Z1 + 160, 0, L.asphalt); F0.flat(g.a, X0 - 160, S, X0, Z1 + 160, 0, L.asphalt); col(0, -.5, (Z0 + Z1) / 2 + 60, (X1 - X0) / 2 + 160, .5, (Z1 - Z0) / 2 + 60); g.emit(scene);
-  blocks.forEach((b, n) => { const c = new Chunk(ordinary[b.type] ? 0 : Math.max(1, Math.min(3, Math.round((b.x1 - b.x0) / 42)))), k = b.i + ',' + b.j, old = START[k]; c.scene = scene; begin(old ? k : n); if (ordinary[b.type]) ordinary[b.type](c, b); else places[b.type](c, b); if (old) planting(c, b); if (places.gap(b)) places.thaggu(c, b); litter(c, b); c.emit(scene); }); begin('ring');
+  for (const [n, b] of blocks.entries()) { await breathe(42 + 18 * n / blocks.length); const c = new Chunk(ordinary[b.type] ? 0 : Math.max(1, Math.min(3, Math.round((b.x1 - b.x0) / 42)))), k = b.i + ',' + b.j, old = START[k]; c.scene = scene; begin(old ? k : n); if (ordinary[b.type]) ordinary[b.type](c, b); else places[b.type](c, b); if (old) planting(c, b); if (places.gap(b)) places.thaggu(c, b); litter(c, b); c.emit(scene); } await breathe(60); begin('ring');
   // ring of buildings closing the city on three sides, and cheaper ones behind
   const rings = [[new Frame(X0 - FP, Z1, Math.PI / 2), Z1 - S], [new Frame(X1 + FP, Z0, -Math.PI / 2), Z1 - Z0], [new Frame(X1, Z1 + FP, Math.PI), X1 - X0]];
   rings.forEach(([F, len], n) => { if (n) begin(['', 'ringE', 'ringS'][n]); let x = 0; while (x < len) { const l = Math.min(len - x, 64), c = new Chunk(), p = F.p(x, 0, 0), f = new Frame(p[0], p[2], F.ry); F0.x = 0; rowOf(c, f, l, 13, { shop: .7, f0: 2, f1: 5, board: true }); const P = f.p(0, 0, FP), Q = f.p(l, 0, 0); F0.flat(c.a, Math.min(P[0], Q[0]), Math.min(P[2], Q[2]), Math.max(P[0], Q[0]), Math.max(P[2], Q[2]), .15, L.paver); f.col(l / 2, -.35, FP / 2, l / 2, .5, FP / 2);
     for (let k = 0; k < 13; k++) { const w = r.range(9, 16), h = r.int(2, k % 6 === 5 ? 11 : 5) * 3.2, q = f.p(r.range(6, l - 6), 0, -r.range(24, 120)); const n = city.colliders.length, m = city.lots.length; box3(c, q[0] - w / 2, q[2] - w / 2, q[0] + w / 2, q[2] + w / 2, 0, h, r.pick([L.win, L.door, L.brickwin, L.tile]), r.pick(WALLS)); city.colliders.length = n; city.lots.length = m; if (r.chance(.6)) tank(c.v, q[0], h, q[2]); if (k % 4 === 0) city.trees.push({ kind: 'neem', x: q[0] + w * .8, z: q[2], y: 0, s: 1.4, ry: 1 }); } c.emit(scene); x += l; } }); col(X1 + 1, 2, Z0 - 12, .5, 5, 14);
-  begin('metro'); let c = new Chunk(); metro(c, scene); c.emit(scene); begin('river'); c = new Chunk(); river(c, scene); c.emit(scene); west(scene); places.bridge(scene); city.waters.forEach(w => scene.add(w));
-  markings(scene); poles(scene); mask(); begin('trees'); return city;
+  await breathe(63); begin('metro'); let c = new Chunk(); metro(c, scene); c.emit(scene); begin('river'); c = new Chunk(); river(c, scene); c.emit(scene); west(scene); places.bridge(scene); city.waters.forEach(w => scene.add(w)); await breathe(66);
+  markings(scene); poles(scene); await breathe(68); mask(); begin('trees'); return city;
 }
 function markings(scene) {
   begin('marks');

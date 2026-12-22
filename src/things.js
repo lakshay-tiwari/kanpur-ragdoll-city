@@ -1,5 +1,6 @@
 // Scanned street objects (Poly Haven, CC0) and animals (Microsoft Rocketbox, MIT), all on one picture sheet.
 // The free corner of the sheet is painted here with hand-lettered boards for carts, tea stalls, sacks and police barricades.
+import { grab } from './boot.js';
 import * as THREE from 'three';
 import { M, U, patch } from './materials.js';
 import { RNG, surf } from './util.js';
@@ -32,7 +33,7 @@ void beast( vec4 st, vec3 ip ) { float lie = st.z, hd = floor( st.y * .25 ) / 25
   if ( a2.x > 0.0 ) { float lk = .55 * sin( uTime * .31 + sd ) * smoothstep( .1, .8, sin( uTime * .17 + sd * 1.7 ) ) * ( 1.0 - hd ); hinge( uPv[ 7 ], a2.y * ( hd * uBz.w + .02 * sin( uTime * 5.0 + sd ) * step( .5, hd ) ) ); hinge( uPv[ 6 ], a2.x * ( hd * uBz.z + .05 * am * sin( st.w * 2.0 ) + .03 * sin( uTime * .8 + sd ) ) ); float a = a2.x * mix( lk, uSide == 0.0 ? lk : uSide, lie ), c = cos( a ), s = sin( a ), z0 = uPv[ 6 ].y; bP.xz = vec2( bP.x * c + ( bP.z - z0 ) * s, z0 + ( bP.z - z0 ) * c - bP.x * s ); bN.xz = vec2( bN.x * c + bN.z * s, bN.z * c - bN.x * s ); }
   bP.x += a2.z * a2.z * .17 * sin( uTime * 2.1 + sd * 3.0 ); bP.y += .012 * min( am, 1.0 ) * sin( st.w * 2.0 ) - uBz.x * lie; }`;
 export async function loadThings(renderer) {
-  const base = import.meta.env.BASE_URL + 'things/', get = (f, t) => fetch(base + f).then(r => { if (!r.ok) throw new Error('Missing ' + f); return r[t](); }), bmp = f => get(f, 'blob').then(b => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); const [buf, ci, ni] = await Promise.all([get('things.bin', 'arrayBuffer'), bmp('sheet_c.webp'), bmp('sheet_n.webp')]);
+  const base = import.meta.env.BASE_URL + 'things/', get = (f, t) => grab(base + f, t), bmp = f => get(f, 'blob').then(b => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); const [buf, ci, ni] = await Promise.all([get('things.bin', 'arrayBuffer'), bmp('sheet_c.webp'), bmp('sheet_n.webp')]);
   const c = document.createElement('canvas'); c.width = c.height = W; const k = c.getContext('2d', { alpha: false }); k.drawImage(ci, 0, 0); ci.close(); paint(k);
   const tex = (im, srgb) => { const t = new THREE.Texture(im); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; renderer.initTexture(t); return t; }; S.uThC.value = tex(c, true); S.uThN.value = tex(ni, false);
   const n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), o = 4 + n;

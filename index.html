@@ -21,6 +21,7 @@
 #menu p{font-size:20px;line-height:1.5;margin:0 0 24px;text-wrap:pretty}
 button{font:inherit;cursor:pointer;border:0;color:var(--paper);background:none}button:focus-visible{outline:3px solid var(--paper);outline-offset:3px}
 #play{background:var(--red);color:#fff;font-size:24px;font-weight:800;padding:14px 38px;border-radius:6px;box-shadow:0 5px 0 #5a0f0c}#play:hover{background:#c92823}#play:active{transform:translateY(4px);box-shadow:0 1px 0 #5a0f0c}#play:disabled{opacity:.65;cursor:wait}
+#menu #bootmsg{margin:20px 0 0;max-width:34em}#menu #bootmsg:empty{display:none}#bootmsg small{display:block;margin-top:4px;opacity:.7}
 .row{display:flex;flex-wrap:wrap;gap:6px 4px;margin-top:22px;align-items:center;font-size:17px}.row>span{width:78px;opacity:.8}.row button{padding:6px 13px;border-radius:5px}.row button:hover{background:#fff2}.row button[aria-pressed=true]{background:var(--paper);color:var(--ink);font-weight:700}
 dl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:5px 14px;margin:26px 0 0;font-size:16px}dt{font-weight:800;color:var(--sun)}dd{margin:0}
 #perf{position:absolute;right:26px;bottom:6px;font-size:13px;opacity:.75;font-variant-numeric:tabular-nums}
@@ -55,7 +56,7 @@ dl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:5px 14px;margin:26px
 <button class="mapspot" data-a="map" aria-label="Open city map"></button><button class="top t1" data-a="pause">Pause</button><button class="top t2" data-a="slow">Slow-mo</button>
 <button class="p1 onfoot" data-a="punch">Punch</button><button class="p2 onfoot" data-a="jump">Jump</button><button class="p3 onfoot" data-a="grab">Grab</button><button class="p4" data-a="bomb">Bomb</button><button class="p5 onfoot" data-a="ragdoll">Fall</button>
 <button class="p1 incar" data-a="gas">Gas</button><button class="p2 incar" data-a="brake">Brake</button><button class="p3 incar" data-a="drift">Drift</button><button class="p5 incar" data-a="horn">Horn</button><button class="use" data-a="use" style="display:none">Get in</button></div>
-<div id="menu"><div><h1 lang="hi">भौकाल</h1><p class="about">A ragdoll sandbox in a Kanpur-style city. Run through the bazaar, borrow an auto, spill a few thelas. Just don't argue with the cows.</p><button id="play" disabled>Building the city…</button>
+<div id="menu"><div><h1 lang="hi">भौकाल</h1><p class="about">A ragdoll sandbox in a Kanpur-style city. Run through the bazaar, borrow an auto, spill a few thelas. Just don't argue with the cows.</p><button id="play" disabled>Building the city…</button><p id="bootmsg" role="status"></p>
 <div class="row" id="time"><span>Time</span><button data-v="day">Afternoon</button><button data-v="golden">Golden hour</button><button data-v="night">Night</button></div><div class="row" id="qual"><span>Graphics</span><button data-v="auto">Auto</button><button data-v="low">Low</button><button data-v="med">Medium</button><button data-v="high">High</button></div>
 <div class="row"><button id="mapbtn" style="border:2px solid var(--paper)">Open city map</button></div>
 <p class="fingers" style="margin:14px 0 0">Left thumb moves; push all the way to run. Right thumb looks around. Walk up to an auto to drive it.</p>
@@ -63,4 +64,24 @@ dl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:5px 14px;margin:26px
 <div id="big" role="dialog" aria-label="City map"><canvas></canvas><div><span><i style="background:#b3201c"></i>You</span><span><i style="background:#1f7a3f"></i>Auto</span><span><i style="background:#33302c"></i>Other vehicles</span><span><i style="background:#fff"></i>Cows</span><span class="keys">Press M or click to close</span><span class="fingers">Tap to close</span></div></div>
 </div>
 <div id="turn" role="dialog" aria-label="Turn your phone"><i></i><b>Turn your phone sideways</b><p>The city needs a wide screen. If nothing changes when you turn it, use this button.</p><button id="turnbtn">Rotate for me</button></div>
+<script>
+// Old, simple script on purpose: it has to run even where the game itself cannot, so that nobody is left waiting in front of a dead button.
+(function () {
+  var play = document.getElementById('play'), msg = document.getElementById('bootmsg'), top = 0, over = false, slow = setTimeout(function () { if (!over) msg.textContent = 'Still working. The first time can take a minute on a phone.'; }, 15000);
+  function again() { try { return sessionStorage.kagain; } catch (e) { return '1'; } }
+  window.boot = {
+    progress: function (p) { if (over || p <= top) return; top = p; play.textContent = 'Building the city… ' + Math.floor(p) + '%'; },
+    done: function () { over = true; clearTimeout(slow); msg.textContent = ''; try { sessionStorage.removeItem('kagain'); } catch (e) {} },
+    fail: function (why) {
+      if (over) return; over = true; clearTimeout(slow); why = String(why); var lost = why === 'Graphics lost' || window.boot.lost && window.boot.lost();
+      if (lost && !again()) { try { sessionStorage.kagain = '1'; location.reload(); return; } catch (e) {} } // once more by itself, with lighter graphics
+      document.getElementById('turn').style.display = 'none'; // readable in an upright phone too
+      play.disabled = false; play.textContent = 'Try again'; play.onclick = function () { location.reload(); };
+      msg.textContent = lost ? 'Your device ran out of room for the graphics. Close other apps and tabs, then try again.' : /WebGL|SyntaxError|Unexpected token/i.test(why) ? 'This browser cannot show the game. Open this page in an up-to-date Chrome or Safari.' : /Download|import|Script|fetch|Load failed/i.test(why) ? 'Some files did not arrive. Check your internet connection, then try again.' : 'Something went wrong while building the city.';
+      var d = document.createElement('small'); d.textContent = why.slice(0, 160); msg.appendChild(d);
+    } };
+  addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') window.boot.fail('Script did not load'); else if (e.message) window.boot.fail(e.message); }, true);
+  addEventListener('unhandledrejection', function (e) { window.boot.fail(e.reason && e.reason.message || e.reason); });
+})();
+</script>
 <script type="module" src="/src/main.js"></script></body></html>

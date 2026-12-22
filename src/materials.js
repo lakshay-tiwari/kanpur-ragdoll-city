@@ -1,3 +1,4 @@
+import { breathe } from './boot.js';
 import * as THREE from 'three';
 import { buildArrays, loadScans, noiseTex, signAtlas, foliage } from './textures.js';
 import { boardAtlas } from './boards.js';
@@ -106,11 +107,11 @@ const VEH = { vpars: 'attribute vec4 rm; attribute vec4 iCol; attribute vec2 wh;
   rough: 'float roughnessFactor = clamp( lr + ( dirt - .5 ) * .16 + dr, .04, 1.0 );', metal: 'float metalnessFactor = lm * dm; gEmit = tx.rgb * glow * ( .03 + uNight * 2.4 ) + vColor.rgb * vRM.w * ( .08 + uNight * 2.6 );' };
 export let M = {};
 // the big wall and street textures are painted later, while the graphics driver prepares the shaders
-export function paintWalls(size) { const a = buildArrays(size); U.uAlb.value = a.alb; U.uNrm.value = a.nrm; }
+export function* paintWalls(size) { const a = yield* buildArrays(size); U.uAlb.value = a.alb; U.uNrm.value = a.nrm; }
 export async function initMaterials() {
-  await loadScans(); const leafs = await foliage(); U.uNoise.value = noiseTex(); const sign = signAtlas(), card = leafs.map; const std = o => new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, vertexColors: true, ...o });
+  await loadScans(); await breathe(); const leafs = await foliage(); await breathe(); U.uNoise.value = noiseTex(); const sign = signAtlas(), card = leafs.map; const std = o => new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, vertexColors: true, ...o });
   M.vc = patch(std(), { key: 'vc', ...VC, color: vcCol(false), normal: vcNrm }); M.vc.onBeforeCompile = fixColor(M.vc.onBeforeCompile);
-  const vs = vehicleSheet(); M.veh = patch(std({ side: THREE.DoubleSide }), { key: 'veh', ...VEH, uniforms: { uVehC: { value: vs.col }, uVehM: { value: vs.mat } } }); M.veh.onBeforeCompile = fixColor(M.veh.onBeforeCompile); M.veh.userData.sheet = vs;
+  await breathe(); const vs = vehicleSheet(); await breathe(); M.veh = patch(std({ side: THREE.DoubleSide }), { key: 'veh', ...VEH, uniforms: { uVehC: { value: vs.col }, uVehM: { value: vs.mat } } }); M.veh.onBeforeCompile = fixColor(M.veh.onBeforeCompile); M.veh.userData.sheet = vs;
   M.arr = patch(std(), { key: 'arr', vpars: 'attribute float layer; attribute vec4 rm; varying vec2 vU; varying float vLay; varying vec3 vWN; varying float vGl;', vert: 'vU = uv; vLay = layer; vWN = normal; vGl = rm.w;',
     fpars: `precision highp sampler2DArray; uniform sampler2DArray uAlb, uNrm; varying vec2 vU; varying float vLay; varying vec3 vWN; varying float vGl; float h21( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * .1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }`,
     color: `float lay = floor( vLay + .5 ); vec4 ta = texture( uAlb, vec3( vU, lay ) ); vec4 tb = texture( uNrm, vec3( vU, lay ) ); float glass = ta.a; bool ground = vWN.y > .9;
