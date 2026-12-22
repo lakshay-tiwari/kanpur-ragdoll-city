@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RNG, fbm, clamp } from './util.js';
-export const L = { plaster: 0, win: 1, door: 2, tile: 3, haveli: 4, brickwin: 5, brick: 6, glass: 7, mill: 8, marble: 9, station: 10, shopA: 11, shopB: 12, shutter: 13, asphalt: 14, paver: 15, concrete: 16, dust: 17, grass: 18, stone: 19, cobble: 20, wood: 21, bark: 22, wall: 23 };
-const NL = 24, NP = 21, FONT = '"Noto Sans Devanagari","Mukta","Nirmala UI","Kohinoor Devanagari",sans-serif';
+export const L = { plaster: 0, win: 1, door: 2, tile: 3, haveli: 4, brickwin: 5, brick: 6, glass: 7, mill: 8, marble: 9, station: 10, shopA: 11, shopB: 12, shutter: 13, asphalt: 14, paver: 15, concrete: 16, dust: 17, grass: 18, stone: 19, cobble: 20, wood: 21, bark: 22, wall: 23, bare: 24, panel: 25, seats: 26, sheet: 27 }; // bare: plain brickwork, only lighter and darker than average, so any brick colour can be mixed in; panel: metal cladding; seats: stadium rows; sheet: ribbed metal roof
+const NL = 28, NP = 21, FONT = '"Noto Sans Devanagari","Mukta","Nirmala UI","Kohinoor Devanagari",sans-serif';
 let S = 768;
 const cv = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 let C, H, r; // colour ctx, data ctx (r height, g roughness, b: 255 tintable wall / 128 fixed / 0 glass)
@@ -55,6 +55,11 @@ function shelves(x, y, w, h, kind) {
   if (kind === 'sweet') { for (let i = 0; i < 6; i++) { const X = x + 8 + i * 84, c = r.pick(['#d98a2b', '#c9a25a', '#e6dcc4', '#b5652a', '#8d9a4a']); R(X, b + 8, 76, h * .1, '#c4c2ba', .66, .2); for (let k = 0; k < 21; k++) { C.fillStyle = c; C.beginPath(); C.arc(X + 8 + (k % 7) * 10, b + h * .1 - (k / 7 | 0) * 8, 5.4, 0, 7); C.fill(); C.fillStyle = 'rgba(255,245,220,.4)'; C.fillRect(X + 5 + (k % 7) * 10, b + h * .1 - (k / 7 | 0) * 8 - 3, 3, 2); } } } else if (kind === 'kirana') for (let i = 0; i < 6; i++) { const X = x + 44 + i * 84, c = r.pick(['#d9cba6', '#c2873a', '#7f8a45', '#a8482e', '#e4dcc8', '#8a6a44']); path(k => k.ellipse(X, b + 50, 38, 48, 0, 0, 7), '#a08a62', .6, .95); path(k => k.ellipse(X, b + 16, 33, 13, 0, 0, 7), c, .72, .95); for (let k = 0; k < 40; k++) { C.fillStyle = k % 2 ? 'rgba(255,245,220,.3)' : 'rgba(40,25,10,.3)'; C.fillRect(X + r.range(-26, 26), b + 16 + r.range(-8, 8), 2, 2); } }
   const v = C.createLinearGradient(x, 0, x + w, 0); v.addColorStop(0, 'rgba(8,6,4,.5)'); v.addColorStop(.2, 'rgba(8,6,4,0)'); v.addColorStop(.8, 'rgba(8,6,4,0)'); v.addColorStop(1, 'rgba(8,6,4,.5)'); C.fillStyle = v; C.fillRect(x, y, w, h);
 }
+const extra = {
+  25: () => { R(0, 0, 1024, 1024, '#7d7f80', .3, .5); for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) { const q = r.int(232, 246); R(i * 512 + 3, j * 256 + 3, 506, 250, `rgb(${q},${q},${q - 3})`, .55, .42); } },
+  26: () => { R(0, 0, 1024, 1024, '#6d6d6b', .2, .8); for (let j = 0; j < 8; j++) { R(0, j * 128 + 96, 1024, 32, '#b9b7b0', .45, .9); for (let i = 0; i < 12; i++) { const x = i * 85.33 + 8, y = j * 128 + 10; R(x, y, 70, 58, '#f3f3f3', .8, .4); R(x + 6, y + 6, 58, 40, '#e4e4e4', .72, .4); R(x, y + 60, 70, 26, '#cfcfcf', .66, .45); soft(x, y + 56, 70, 5, .35); } } },
+  27: () => { R(0, 0, 1024, 1024, '#dedede', .5, .5); for (let i = 0; i < 32; i++) { const g = C.createLinearGradient(i * 32, 0, i * 32 + 32, 0); g.addColorStop(0, '#8d8d8d'); g.addColorStop(.25, '#f2f2f2'); g.addColorStop(.6, '#dcdcdc'); g.addColorStop(1, '#8d8d8d'); C.fillStyle = g; C.fillRect(i * 32, 0, 32, 1024); const h = H.createLinearGradient(i * 32, 0, i * 32 + 32, 0); h.addColorStop(0, 'rgb(60,120,128)'); h.addColorStop(.4, 'rgb(200,120,128)'); h.addColorStop(1, 'rgb(60,120,128)'); H.fillStyle = h; H.fillRect(i * 32, 0, 32, 1024); } for (const y of [0, 512]) { R(0, y, 1024, 5, '#777', .3, .6); } drips(0, 0, 1024, 30, .2); },
+};
 const paint = [
   () => { wall(); drips(0, 0, 1024, 26, .13); for (let i = 0; i < 5; i++) { const x = r() * 900, y = r() * 900; R(x, y, r.range(40, 130), r.range(30, 110), '#cbbda9', .44, .95, 128); } },
   () => { wall(); cells((x, y) => { gwindow(x + 136, y + 120, 240, 250, { f: r.pick(['#5d4632', '#2f5b57', '#6e3b2a']) }); R(x, y + 488, 512, 24, '#dcd7cc', .62, .9, 255); }); },
@@ -89,9 +94,9 @@ export function buildArrays(size) {
   S = size; const A = new Uint8Array(S * S * 4 * NL), B = new Uint8Array(S * S * 4 * NL); const cc = cv(S), hc = cv(S); C = cc.getContext('2d', { willReadFrequently: true }); H = hc.getContext('2d', { willReadFrequently: true });
   C.scale(S / 1024, S / 1024); H.scale(S / 1024, S / 1024); r = RNG(77);
   const nA = fbm(S, 4, 4, 6, 1), nF = fbm(S, 96, 96, 3, 2), nV = fbm(S, 48, 3, 3, 3), ht = new Float32Array(S * S);
-  for (let l = 0; l < NP; l++) {
-    C.globalAlpha = 1; paint[l](); const c = C.getImageData(0, 0, S, S).data, h = H.getImageData(0, 0, S, S).data; const o = l * S * S * 4;
-    const direct = DIRECT[l], ds = direct && scans[direct[0]], bs = BRICK[l] && scans.brick, ps = SCAN[l] && scans[SCAN[l]], kind = b => ds ? 2 : bs && b > 75 && b < 105 ? 3 : ps && (l >= 14 || b > 200) ? 1 : 0; const isG = l >= 14, amp = ds || ps ? .02 : l === 14 ? .16 : l === 18 ? .2 : l === 17 ? .15 : .035, tone = ds ? .14 : l === 9 ? .1 : l >= 11 && l <= 12 ? .08 : isG ? .3 : .26, fine = ds ? .04 : l === 14 ? (ps ? .14 : .42) : isG ? .12 : ps || bs ? .05 : .1, st = isG || l === 9 ? 0 : .22, bump = isG ? 7 : 10;
+  for (let l = 0; l < NL; l++) {
+    if (l >= NP && !extra[l]) continue; C.globalAlpha = 1; (paint[l] || extra[l])(); const c = C.getImageData(0, 0, S, S).data, h = H.getImageData(0, 0, S, S).data; const o = l * S * S * 4;
+    const direct = DIRECT[l], ds = direct && scans[direct[0]], bs = BRICK[l] && scans.brick, ps = SCAN[l] && scans[SCAN[l]], kind = b => ds ? 2 : bs && b > 75 && b < 105 ? 3 : ps && (l >= 14 || b > 200) ? 1 : 0; const isG = l >= 14 && l < NP, amp = ds || ps ? .02 : l === 14 ? .16 : l === 18 ? .2 : l === 17 ? .15 : .035, tone = l === 25 ? .035 : l === 27 ? .14 : ds ? .14 : l === 9 ? .1 : l >= 11 && l <= 12 ? .08 : isG ? .3 : .26, fine = l === 25 ? .025 : ds ? .04 : l === 14 ? (ps ? .14 : .42) : isG ? .12 : ps || bs ? .05 : .1, st = isG || l === 9 ? 0 : l === 25 ? .05 : .22, bump = isG ? 7 : 10;
     const KD = Uint8Array.from({ length: 256 }, (_, b) => b < 40 ? 0 : kind(b)), KH = Uint8Array.from({ length: 256 }, (_, b) => kind(b) > 1 ? 1 : 0), uD = direct ? direct.slice(1) : null, uB = BRICK[l], m0 = ps ? ps.mean[0] : 1, m1 = ps ? ps.mean[1] : 1, m2 = ps ? ps.mean[2] : 1;
     for (let i = 0; i < S * S; i++) ht[i] = (KH[h[i * 4 + 2]] ? .5 : h[i * 4] / 255) + (nF[i] - .5) * amp + (nA[i] - .5) * amp;
     for (let y = 0; y < S; y++) { const row = y * S, up = ((y + S - 1) % S) * S, dn = ((y + 1) % S) * S; for (let x = 0; x < S; x++) {
@@ -104,7 +109,7 @@ export function buildArrays(size) {
     } }
   }
   // close-up grain for plain surfaces, stored as lighter/darker than average (128 = no change)
-  for (const [l, n] of [[L.wood, 'wood'], [L.bark, 'bark'], [L.wall, 'plaster']]) { const sc = scans[n], o = l * S * S * 4; if (!sc) { A.fill(128, o, o + S * S * 4); B.fill(128, o, o + S * S * 4); continue; } for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const s = ((y % sc.h) * sc.w + x % sc.w) * 4, q = o + (y * S + x) * 4; for (let k = 0; k < 3; k++) A[q + k] = clamp(sc.d[s + k] / sc.mean[k] * 128, 0, 255); B[q] = sc.n[s]; B[q + 1] = sc.n[s + 1]; B[q + 2] = sc.n[s + 2]; } }
+  for (const [l, n] of [[L.wood, 'wood'], [L.bark, 'bark'], [L.wall, 'plaster'], [L.bare, 'brick']]) { const sc = scans[n], o = l * S * S * 4; if (!sc) { A.fill(128, o, o + S * S * 4); B.fill(128, o, o + S * S * 4); continue; } for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const s = ((y % sc.h) * sc.w + x % sc.w) * 4, q = o + (y * S + x) * 4; for (let k = 0; k < 3; k++) A[q + k] = clamp(sc.d[s + k] / sc.mean[k] * 128, 0, 255); B[q] = sc.n[s]; B[q + 1] = sc.n[s + 1]; B[q + 2] = sc.n[s + 2]; } }
   const mk = (d, srgb) => { const t = new THREE.DataArrayTexture(d, S, S, NL); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; return t; };
   return { alb: mk(A, true), nrm: mk(B, false) };
 }

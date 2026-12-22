@@ -3,7 +3,7 @@
 // Sheet A is colour. Sheet B (half size) says what the surface is: red = roughness, green = metal (below .5) or lamp (above .5), blue = 1 where the body colour shows.
 import * as THREE from 'three';
 import { RNG, clamp, lerp } from './util.js';
-const W = 2048, H = 2688, FONT = '"Noto Sans Devanagari","Nirmala UI","Mangal","Noto Sans",system-ui,sans-serif', r = RNG(78);
+const W = 2048, H = 2880, FONT = '"Noto Sans Devanagari","Nirmala UI","Mangal","Noto Sans",system-ui,sans-serif', r = RNG(78);
 export const VIEW = {}; export const PLATE_DV = 56 / H;
 let A, B, jobs = [];
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { alpha: false }); };

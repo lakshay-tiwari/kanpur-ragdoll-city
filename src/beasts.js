@@ -1,7 +1,7 @@
 // Cows, goats and street dogs: they doze, graze, wander and get out of the way in their own time
 import RAPIER from '@dimforge/rapier3d-compat';
 import { RNG, Pool, clamp, damp, angDiff } from './util.js';
-import { blocks, city, X0, X1, Z0, Z1 } from './city.js';
+import { blocks, city, X0, X1, Z1, WX, WZ } from './city.js';
 import { groundAt } from './peds.js';
 import { GR, grp } from './people.js';
 import { thing, beastMat } from './things.js';
@@ -14,7 +14,7 @@ const KIND = {
 export class Beasts {
   constructor(G) {
     this.G = G; this.list = []; this.pools = {}; for (const k in KIND) { const K = KIND[k], [mat, depth] = beastMat(k, K), g = thing(k); this.pools[k] = new Pool(G.scene, [{ geo: g[0], mat, depth, far: K.far }, { geo: g[1], mat, depth }], 24, { radius: K.rad, cy: .6, maxDist: K.dist }); }
-    for (const [x, z, y] of [[-9, 27, .8], [22, -37, 1.6], [-60, 8, .3], [70, -90, 2], [8, 62, 4], [-110, 60, 1], [120, 30, 3], [-40, -150, 2.4], [60, 110, 5]]) this.add('cow', x, z, y);
+    for (const [x, z, y] of [[-9, 27, .8], [22, -37, 1.6], [-60, 8, .3], [70, -90, 2], [8, 62, 4], [-110, 60, 1], [120, 30, 3], [-134, -150, 2.4], [-226, -30, 1.2], [-403, -150, .4], [-330, -180, 2], [-470, -37, 4.4], [60, 110, 5]]) this.add('cow', x, z, y);
     // dogs sleep on the footpath by the kerb, goats keep together
     const side = (b, k, u, i) => [k === 0 ? b.x0 + (b.x1 - b.x0) * u : k === 2 ? b.x0 + (b.x1 - b.x0) * u : k === 1 ? b.x1 - i : b.x0 + i, k === 0 ? b.z0 + i : k === 2 ? b.z1 - i : b.z0 + (b.z1 - b.z0) * u]; const spot = (b, n = 30) => { for (let t = 0; t < n; t++) { const p = side(b, r.int(0, 3), r.range(.12, .88), r.range(.6, 1.9)); if (this.clear(p[0], p[1], .7)) return p; } return null; };
     for (const p of [[-18.5, 25], [-6, 38]]) if (this.clear(...p, .5)) this.add('dog', ...p, r() * 6); blocks.forEach((b, i) => { if (b.type === 'mall' || i % 2) return; const p = spot(b); if (p) this.add('dog', p[0], p[1], r() * 6); });
@@ -31,7 +31,7 @@ export class Beasts {
   off(x, z) { return blocks.some(b => x > b.x0 + .3 && x < b.x1 - .3 && z > b.z0 + .3 && z < b.z1 - .3); }
   // nothing solid within R metres
   clear(x, z, R) {
-    if (x < X0 + 2 || x > X1 - 2 || z < Z0 + 2 || z > Z1 - 2) return false; for (const c of city.colliders) { if (c.y - c.hy > 1.1 || c.y + c.hy < .25 || Math.abs(x - c.x) > c.hx + c.hz + R || Math.abs(z - c.z) > c.hx + c.hz + R) continue; const s = Math.sin(c.ry), k = Math.cos(c.ry), dx = x - c.x, dz = z - c.z; if (Math.abs(dx * k - dz * s) < c.hx + R && Math.abs(dx * s + dz * k) < c.hz + R) return false; }
+    if (x < WX + 2 || x > X1 - 2 || z < WZ + 2 || z > Z1 - 2 || groundAt(x, z) < -.01 || x < X0 && z > -26) return false; for (const c of city.colliders) { if (c.y - c.hy > 1.1 || c.y + c.hy < .25 || Math.abs(x - c.x) > c.hx + c.hz + R || Math.abs(z - c.z) > c.hx + c.hz + R) continue; const s = Math.sin(c.ry), k = Math.cos(c.ry), dx = x - c.x, dz = z - c.z; if (Math.abs(dx * k - dz * s) < c.hx + R && Math.abs(dx * s + dz * k) < c.hz + R) return false; }
     for (const [a, b, q] of city.cylinders) if ((x - a) ** 2 + (z - b) ** 2 < (q + R) ** 2) return false; for (const o of this.G.props.list) if (o.d[3] > 8 && Math.abs(o.it.p.x - x) < 3 && Math.abs(o.it.p.z - z) < 3) { const q = Math.max(o.d[0], o.d[2]) * .85 + R; if ((o.it.p.x - x) ** 2 + (o.it.p.z - z) ** 2 < q * q) return false; } return true;
   }
   path(c, x, z) { const d = Math.hypot(x - c.p.x, z - c.p.z), n = Math.ceil(d); for (let i = 1; i <= n; i++) if (!this.clear(c.p.x + (x - c.p.x) * i / n, c.p.z + (z - c.p.z) * i / n, c.K.R)) return false; return true; }

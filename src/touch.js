@@ -61,6 +61,6 @@ export function touchControls(G, { pause }) {
   let n = 0, was = ''; G.touchUI = () => {
     if (!G.touch || ++n % 6) return; const P = G.player, near = !P.car && !P.h.rag && P.near(), s = `${!!P.car}|${near ? near.type : ''}|${!!P.held}|${!!P.h.rag}`; if (s === was) return;
     if (was && !!P.car !== was.startsWith('true')) for (const [id, f] of [...fingers]) if (f.key) release(id); // a held pedal must not turn into a jump
-    was = s; pad.classList.toggle('car', !!P.car); btn.use.style.display = P.car || near ? '' : 'none'; btn.use.textContent = P.car ? 'Get out' : near ? ({ auto: 'Take auto', erick: 'Take e-rickshaw', bike: 'Take bike', bus: 'Take bus', truck: 'Take truck', taxi: 'Take taxi' }[near.type] || 'Take car') : ''; btn.punch.textContent = P.held ? 'Throw' : 'Punch'; btn.grab.style.visibility = P.held ? 'hidden' : ''; btn.ragdoll.textContent = P.h.rag ? 'Get up' : 'Fall';
+    was = s; pad.classList.toggle('car', !!P.car); btn.use.style.display = P.car || near ? '' : 'none'; btn.use.textContent = P.car ? 'Get out' : near ? ({ auto: 'Take auto', erick: 'Take e-rickshaw', bike: 'Take bike', bus: 'Take bus', rbus: 'Take bus', truck: 'Take truck', taxi: 'Take taxi' }[near.type] || 'Take car') : ''; btn.punch.textContent = P.held ? 'Throw' : 'Punch'; btn.grab.style.visibility = P.held ? 'hidden' : ''; btn.ragdoll.textContent = P.h.rag ? 'Get up' : 'Fall';
   };
 }

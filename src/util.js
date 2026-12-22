@@ -7,7 +7,7 @@ export const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math
 export function RNG(seed) {
   let s = seed >>> 0;
   const r = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  r.range = (a, b) => a + (b - a) * r(); r.int = (a, b) => Math.floor(r.range(a, b + 1)); r.pick = a => a[Math.floor(r() * a.length)]; r.chance = p => r() < p;
+  r.range = (a, b) => a + (b - a) * r(); r.int = (a, b) => Math.floor(r.range(a, b + 1)); r.pick = a => a[Math.floor(r() * a.length)]; r.chance = p => r() < p; r.seek = n => { s = (seed + Math.imul(n, 0x6D2B79F5)) >>> 0; return r; }; // seek: carry on as if n numbers had been drawn already
   return r;
 }
 // Tileable value-noise fbm, 0..1
@@ -38,8 +38,8 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Eule
 const G = {};
 const prim = (k, f) => G[k] || (G[k] = f());
 export function xf(x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) { return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(sx, sy, sz)); }
-// 0 paint or plastic, 1 plaster and concrete, 2 wood (3 and 4 are the same with the grain along y and z), 5 bark, 6 bare metal, 7 cloth
-const KIND = { paint: 0, wall: 1, wood: 2, bark: 5, metal: 6, cloth: 7, dark: 9 }, AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), AZ = new THREE.Vector3(0, 0, 1);
+// 0 paint or plastic, 1 plaster and concrete, 2 wood (3 and 4 are the same with the grain along y and z), 5 bark, 6 bare metal, 7 cloth, 8 brickwork
+const KIND = { paint: 0, wall: 1, wood: 2, bark: 5, metal: 6, cloth: 7, brick: 8, dark: 9 }, AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), AZ = new THREE.Vector3(0, 0, 1);
 function madeOf(c, r, me, pa, gl) { if (gl > 0) return 0; if (me > .15) return 6; const rg = c[0] / (c[1] + 1e-4), gb = c[1] / (c[2] + 1e-4); if (r > .55 && c[0] < .5 && rg > 1.3 && rg < 3.1 && gb > 1.25 && gb < 4) return 2; return r > .67 ? 1 : 0; }
 // four 16-bit numbers per corner instead of floats, 0..top (the fourth is 1 when there are only three)
 function short4(a, s, n, top) { const K = 65535 / top; for (let i = 0; i < a.length; i++) if (a[i] > top || a[i] < 0) { const f = new Float32Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) f[i * 4 + k] = (k < s ? a[i * s + k] : 1) / top; return new THREE.BufferAttribute(f, 4); }
@@ -47,6 +47,7 @@ function short4(a, s, n, top) { const K = 65535 / top; for (let i = 0; i < a.len
 // the graphics card has its own copy, so the page can let go of this one
 function drop() { this.array = null; }
 export function free(g) { for (const k in g.attributes) g.attributes[k].onUpload(drop); if (g.index) g.index.onUpload(drop); }
+const THIN = 7; // a bar counts as this many times its width
 export class Builder {
   constructor() { this.P = []; this.N = []; this.C = []; this.R = []; this.I = []; this.U = []; this.L = []; this.c = [1, 1, 1]; this.r = .8; this.me = 0; this.pa = 0; this.gl = 0; this.k = 0; this.base = null; }
   mat(hex, r = .8, me = 0, pa = 0, gl = 0) { this.c = Array.isArray(hex) ? hex : lin(hex); this.r = r; this.me = me; this.pa = pa; this.gl = gl; this.k = Array.isArray(hex) ? (gl > 0 ? 0 : me > .15 ? 6 : r > .67 ? 1 : 0) : madeOf(this.c, r, me, pa, gl); return this; }
@@ -59,7 +60,7 @@ export class Builder {
       _v.fromBufferAttribute(n, i).applyMatrix3(_n3).normalize(); this.N.push(_v.x, _v.y, _v.z);
       this.C.push(this.c[0], this.c[1], this.c[2]); this.R.push(this.r, this.me, pk, this.gl); if (this.tx) this.U.push(this.tx[0], this.tx[1]); if (this.Wh) this.Wh.push(this.wh[0], this.wh[1]);
     }
-    const ix = g.index; const cnt = ix ? ix.count : p.count;
+    const ix = g.index; const cnt = ix ? ix.count : p.count; if (this.Z) { if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, e = M.elements, s = i => (b.max.getComponent(i) - b.min.getComponent(i)) * Math.hypot(e[i * 4], e[i * 4 + 1], e[i * 4 + 2]), d = [s(0), s(1), s(2)].sort((x, y) => y - x); b.getCenter(_v).applyMatrix4(M); const t = this.I.length / 3; this.Z.push(t, t + cnt / 3, Math.min(d[0], d[1] * THIN), _v.x, _v.z); }
     for (let i = 0; i < cnt; i += 3) { const a = ix ? ix.getX(i) : i, b = ix ? ix.getX(i + 1) : i + 1, c = ix ? ix.getX(i + 2) : i + 2; flip ? this.I.push(off + a, off + c, off + b) : this.I.push(off + a, off + b, off + c); }
     return this;
   }
@@ -75,6 +76,9 @@ export class Builder {
     for (let i = 0; i < 4; i++) { this.N.push(nx, ny, nz); this.C.push(tint[0], tint[1], tint[2]); this.R.push(this.r, this.me, this.pa, this.gl); this.L.push(layer); }
     const [u, v, w, h] = uv; this.U.push(u, v, u + w, v, u + w, v + h, u, v + h); this.I.push(off, off + 1, off + 2, off, off + 2, off + 3); return this;
   }
+  // textured triangles: points [x, y, z], texture places [u, v], corners by number (counter-clockwise from outside)
+  tris(P, T, I, layer, tint = this.c) { const o = this.P.length / 3, V = P.map(p => new THREE.Vector3(...p)), N = P.map(() => new THREE.Vector3()), a = new THREE.Vector3(), b = new THREE.Vector3(); for (let i = 0; i < I.length; i += 3) { a.subVectors(V[I[i + 1]], V[I[i]]); b.subVectors(V[I[i + 2]], V[I[i]]); a.cross(b); for (let k = 0; k < 3; k++) N[I[i + k]].add(a); } P.forEach((p, i) => { const n = N[i].normalize(); this.P.push(...p); this.N.push(n.x, n.y, n.z); this.C.push(...tint); this.R.push(this.r, this.me, this.pa, this.gl); this.L.push(layer); this.U.push(...T[i]); }); for (const i of I) this.I.push(o + i); return this; }
+  clear() { this.P = []; this.N = []; this.C = []; this.R = []; this.I = []; this.U = []; this.L = []; if (this.Z) this.Z = []; } // something may still hold on to the builder
   get empty() { return this.P.length === 0; }
   build() {
     const g = new THREE.BufferGeometry(), f = (n, a, s) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(a), s)), n = this.P.length / 3;
