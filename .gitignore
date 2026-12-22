@@ -1,0 +1,21 @@
+# dependencies and builds
+node_modules/
+dist/
+*.local
+.vercel/
+
+# secrets
+.env
+.env.*
+!.env.example
+
+# logs, editors, system files
+*.log
+.DS_Store
+.vscode/
+.idea/
+
+# personal and working files
+.claude/
+video/
+PROMPTS.md
