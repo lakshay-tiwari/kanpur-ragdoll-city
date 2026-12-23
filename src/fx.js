@@ -36,6 +36,7 @@ export class FX {
   put(o) { const p = Object.assign(this.P[this.i = (this.i + 1) % N], BASE, o); p.max = p.life; p.r = R() * 6.283; p.spin = o.spin ?? rr(-.5, .5); p.v = R() * 4 | 0; }
   dust(p, n = 6) { for (let i = 0; i < n; i++) { const a = R() * 6.283, v = rr(.3, 2); this.put({ x: p.x, y: p.y, z: p.z, vx: Math.cos(a) * v, vy: rr(.2, 1.3), vz: Math.sin(a) * v, life: rr(.7, 1.4), s0: .3, s1: rr(1, 1.7), c: [.48, .39, .28], a: .4, k: 1.8 }); } }
   spark(p, n = 8) { for (let i = 0; i < n; i++) { const a = R() * 6.283, v = rr(1, 7); this.put({ x: p.x, y: p.y, z: p.z, vx: Math.cos(a) * v, vy: rr(1, 6), vz: Math.sin(a) * v, life: rr(.2, .5), s0: .035, s1: .015, c: [1, .5, .14], a: 1, g: 9.8, k: .3, kind: STREAK }); } }
+  tyre(p) { this.put({ x: p.x, y: p.y, z: p.z, vx: rr(-.5, .5), vy: rr(.3, .9), vz: rr(-.5, .5), life: rr(.6, 1.2), s0: .3, s1: rr(1.2, 2), c: [.72, .7, .67], a: .34, k: 1.4 }); }
   smoke(p, d = .1) { this.put({ x: p.x, y: p.y, z: p.z, vx: rr(-.3, .3), vy: rr(1.4, 2.4), vz: rr(-.3, .3), life: rr(1.8, 3), s0: .35, s1: rr(1.7, 2.7), c: [d, d * .96, d * .92], a: .55, g: -.2, k: .5 }); }
   fire(p) { this.put({ x: p.x + rr(-.4, .4), y: p.y, z: p.z + rr(-.4, .4), vy: rr(1.6, 3), life: rr(.5, .95), s0: rr(.5, .8), s1: rr(.8, 1.2), c: [.05, .045, .04], a: .9, k: .6, heat: 1, cool: .85 }); }
   boom(p, s = 1) {

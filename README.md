@@ -31,7 +31,7 @@ To open it on a phone on the same Wi-Fi, use `npm run dev -- --host`.
 | M | City map |
 | Esc | Pause |
 
-Phones get a joystick and buttons, and play sideways.
+Phones play sideways. On foot there is a joystick. In a vehicle there are buttons instead: forward and back on the left; steering, brake and drift on the right.
 
 Graphics on Auto adjusts to the device; Low, Medium and High are in the menu.
 
