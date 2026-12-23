@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { RNG } from './util.js'; import { TOUCH } from './touch.js';
 const HI = '"Noto Sans Devanagari","Mukta","Nirmala UI","Kohinoor Devanagari",sans-serif', EN = '"Liberation Sans","Arial","Helvetica Neue",Helvetica,sans-serif', NAR = '"Liberation Sans Narrow","Arial Narrow","Roboto Condensed",Arial,sans-serif', SER = 'Georgia,"Liberation Serif","Times New Roman",serif', BLK = '"Arial Black","Liberation Sans",Arial,sans-serif', UR = '"Noto Nastaliq Urdu","Noto Naskh Arabic","Segoe UI","Geeza Pro",serif';
-const S = 2048, SH = 3072, FINE = TOUCH ? .5 : 1, PAD = 4, q = RNG(15);
+const S = 2048, SH = 3328, FINE = TOUCH ? .5 : 1, PAD = 4, q = RNG(15);
 // one line of text, made smaller until it fits
 function T(k, s, x, y, w, px, c, o = {}) { k.textAlign = o.a || 'center'; k.textBaseline = 'middle'; k.fillStyle = c; do { k.font = `${o.i ? 'italic ' : ''}${o.b || 700} ${px}px ${o.f || HI}`; px -= 1; } while (k.measureText(s).width > w && px > 7); if (o.st) { k.strokeStyle = o.st[0]; k.lineWidth = o.st[1]; k.lineJoin = 'round'; k.strokeText(s, x, y); } k.fillText(s, x, y); return k; }
 const bg = (k, w, h, c, line, lw = 4) => { k.fillStyle = c; k.fillRect(0, 0, w, h); if (line) { k.strokeStyle = line; k.lineWidth = lw; k.strokeRect(lw, lw, w - 2 * lw, h - 2 * lw); } };

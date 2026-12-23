@@ -20,3 +20,7 @@ The licence text must stay with the game; it is in `public/people/LICENSE.txt` a
   - objects: Wooden Crate 02, Plastic Crate 01, Cardboard Box 01, Small LPG Tank, Trashbag
 
 All of them were resized, tinted and blended with textures painted in code.
+
+## Map data
+
+Streets, railway, metro lines and water come from OpenStreetMap: © OpenStreetMap contributors, available under the Open Database License (https://www.openstreetmap.org/copyright). `public/map/kanpur.json` is made from that data, with distances shortened to a quarter; side streets and house plots are filled in by a program.

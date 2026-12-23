@@ -1,7 +1,7 @@
 // Cows, goats and street dogs: they doze, graze, wander and get out of the way in their own time
 import RAPIER from '@dimforge/rapier3d-compat';
 import { RNG, Pool, clamp, damp, angDiff } from './util.js';
-import { blocks, city, X0, X1, Z1, WX, WZ } from './city.js';
+import { city } from './city.js'; import { roadAt, along, tilesNear, tile } from './net.js';
 import { groundAt } from './peds.js';
 import { GR, grp } from './people.js';
 import { thing, beastMat } from './things.js';
@@ -14,13 +14,13 @@ const KIND = {
 export class Beasts {
   constructor(G) {
     this.G = G; this.list = []; this.pools = {}; for (const k in KIND) { const K = KIND[k], [mat, depth] = beastMat(k, K), g = thing(k); this.pools[k] = new Pool(G.scene, [{ geo: g[0], mat, depth, far: K.far }, { geo: g[1], mat, depth }], 24, { radius: K.rad, cy: .6, maxDist: K.dist }); }
-    for (const [x, z, y] of [[-9, 27, .8], [22, -37, 1.6], [-60, 8, .3], [70, -90, 2], [8, 62, 4], [-110, 60, 1], [120, 30, 3], [-134, -150, 2.4], [-226, -30, 1.2], [-403, -150, .4], [-330, -180, 2], [-470, -37, 4.4], [60, 110, 5]]) this.add('cow', x, z, y);
-    // dogs sleep on the footpath by the kerb, goats keep together
-    const side = (b, k, u, i) => [k === 0 ? b.x0 + (b.x1 - b.x0) * u : k === 2 ? b.x0 + (b.x1 - b.x0) * u : k === 1 ? b.x1 - i : b.x0 + i, k === 0 ? b.z0 + i : k === 2 ? b.z1 - i : b.z0 + (b.z1 - b.z0) * u]; const spot = (b, n = 30) => { for (let t = 0; t < n; t++) { const p = side(b, r.int(0, 3), r.range(.12, .88), r.range(.6, 1.9)); if (this.clear(p[0], p[1], .7)) return p; } return null; };
-    for (const p of [[-18.5, 25], [-6, 38]]) if (this.clear(...p, .5)) this.add('dog', ...p, r() * 6); blocks.forEach((b, i) => { if (b.type === 'mall' || i % 2) return; const p = spot(b); if (p) this.add('dog', p[0], p[1], r() * 6); });
-    for (const b of [blocks.find(b => b.type === 'park'), ...blocks.filter(b => b.type === 'res').filter((b, i) => i % 3 === 1)]) { const p = b.type === 'park' ? [b.x0 + 9, b.z1 - 9] : spot(b); if (p) for (let i = 0; i < 3; i++) { const x = p[0] + r.range(-1.6, 1.6), z = p[1] + r.range(-1.6, 1.6); if (this.clear(x, z, .5)) this.add('goat', x, z, r() * 6); } }
+    for (const [k, n] of [['cow', 9], ['dog', 12], ['goat', 7]]) for (let i = 0; i < n; i++) { const q = this.spot(k, 8, 125) || [G.focus.x + 30 + i * 3, G.focus.z + 30]; this.add(k, q[0], q[1], r() * 6); }
     G.cows = this.list.filter(c => c.kind === 'cow');
   }
+  // a place by the kerb, for cows now and then on the street itself; near and far count from the player
+  spot(k, near, far) { const f = this.G.focus, E = tilesNear(f.x, f.z, far).flatMap(([, i, j]) => tile(i, j).edges).filter(e => e.len > 20); for (let t = 0; t < 40 && E.length; t++) { const e = r.pick(E), side = r.chance(.5) ? 1 : -1, o = along(e, r.range(8, e.len - 8), side * (e.w / 2 + (k === 'cow' && r.chance(.5) ? -1.3 : e.k > 3 ? -.4 : r.range(.5, e.walk)))), d = Math.hypot(o.x - f.x, o.z - f.z); if (d > near && d < far && this.clear(o.x, o.z, .6)) return [o.x, o.z]; } return null; }
+  // animals left far behind turn up again further along the way
+  roam() { const f = this.G.focus; for (const c of this.list) { if (Math.hypot(c.p.x - f.x, c.p.z - f.z) < 170) continue; const q = this.spot(c.kind, 70, 140); if (!q || this.G.inView(q[0], 1, q[1], 2)) continue; c.p.x = c.hx = q[0]; c.p.z = c.hz = q[1]; c.p.y = groundAt(q[0], q[1]); c.st = 'stand'; c.lie = 0; c.t = 5; break; } }
   add(kind, x, z, y) {
     const K = KIND[kind], s = r.range(...K.size), it = this.pools[kind].add(x, groundAt(x, z), z, y, s, [K.coat(), 0, 0]); it.spin = r() * 6; const c = { kind, K, s, it, p: { x, y: it.p.y, z }, y, t: r() * 9, st: 'stand', lie: 0, head: 0, amp: 0, v: 0, go: 0, road: 0, hx: x, hz: z, hw: K.hx, hl: K.hz * .7 }; if (r.chance(K.lie) && this.off(x, z)) { c.st = 'lie'; c.lie = 1; c.t = r.range(25, 90); }
     if (kind === 'cow') { const W = this.G.world, b = c.b = W.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, it.p.y - .5 * c.lie, z).setRotation(it.q)), g = grp(GR.WORLD, 0xffff); W.createCollider(RAPIER.ColliderDesc.capsule(.55, .36).setRotation(Q).setTranslation(0, .95, .05).setCollisionGroups(g), b); W.createCollider(RAPIER.ColliderDesc.cuboid(.22, .4, .7).setTranslation(0, .4, 0).setCollisionGroups(g), b); W.createCollider(RAPIER.ColliderDesc.cuboid(.15, .55, .26).setTranslation(0, .85, 1.14).setCollisionGroups(g), b); }
@@ -28,21 +28,21 @@ export class Beasts {
   }
   // cows and goats tuck their legs under, dogs flop over on one side
   place(c) { const K = c.K, q = c.it.q, p = c.it.p, sy = Math.sin(c.y / 2), cy = Math.cos(c.y / 2); if (!K.roll || !c.lie) { q.x = q.z = 0; q.y = sy; q.w = cy; p.x = c.p.x; p.y = c.p.y; p.z = c.p.z; return; } const t = c.lie * c.lie * (3 - 2 * c.lie), a = K.roll * t, s = Math.sin(a / 2), k = Math.cos(a / 2), h = K.mid * c.s, dx = h * Math.sin(a); q.x = sy * s; q.y = sy * k; q.z = cy * s; q.w = cy * k; p.x = c.p.x + Math.cos(c.y) * dx; p.z = c.p.z - Math.sin(c.y) * dx; p.y = c.p.y + h * (1 - t) + K.flat * c.s * t - h * Math.cos(a); }
-  off(x, z) { return blocks.some(b => x > b.x0 + .3 && x < b.x1 - .3 && z > b.z0 + .3 && z < b.z1 - .3); }
+  off(x, z) { const q = roadAt(x, z); return !q || q.out > .3; }
   // nothing solid within R metres
   clear(x, z, R) {
-    if (x < WX + 2 || x > X1 - 2 || z < WZ + 2 || z > Z1 - 2 || groundAt(x, z) < -.01 || x < X0 && z > -26) return false; for (const c of city.colliders) { if (c.y - c.hy > 1.1 || c.y + c.hy < .25 || Math.abs(x - c.x) > c.hx + c.hz + R || Math.abs(z - c.z) > c.hx + c.hz + R) continue; const s = Math.sin(c.ry), k = Math.cos(c.ry), dx = x - c.x, dz = z - c.z; if (Math.abs(dx * k - dz * s) < c.hx + R && Math.abs(dx * s + dz * k) < c.hz + R) return false; }
+    if (groundAt(x, z) < -.01) return false; for (const c of city.colliders) { if (c.y - c.hy > 1.1 || c.y + c.hy < .25 || Math.abs(x - c.x) > c.hx + c.hz + R || Math.abs(z - c.z) > c.hx + c.hz + R) continue; const s = Math.sin(c.ry), k = Math.cos(c.ry), dx = x - c.x, dz = z - c.z; if (Math.abs(dx * k - dz * s) < c.hx + R && Math.abs(dx * s + dz * k) < c.hz + R) return false; }
     for (const [a, b, q] of city.cylinders) if ((x - a) ** 2 + (z - b) ** 2 < (q + R) ** 2) return false; for (const o of this.G.props.list) if (o.d[3] > 8 && Math.abs(o.it.p.x - x) < 3 && Math.abs(o.it.p.z - z) < 3) { const q = Math.max(o.d[0], o.d[2]) * .85 + R; if ((o.it.p.x - x) ** 2 + (o.it.p.z - z) ** 2 < q * q) return false; } return true;
   }
   path(c, x, z) { const d = Math.hypot(x - c.p.x, z - c.p.z), n = Math.ceil(d); for (let i = 1; i <= n; i++) if (!this.clear(c.p.x + (x - c.p.x) * i / n, c.p.z + (z - c.p.z) * i / n, c.K.R)) return false; return true; }
   walk(c, away, far = 12) { const K = c.K; for (let t = 0; t < 14; t++) { const a = away ? Math.atan2(c.p.x - away.x, c.p.z - away.z) + r.range(-.4, .4) * (1 + t * .35) : r() * 6.283, d = away ? r.range(far * .6, far) : r.range(2, K.home), x = away ? c.p.x + Math.sin(a) * d : c.hx + Math.sin(a) * d, z = away ? c.p.z + Math.cos(a) * d : c.hz + Math.cos(a) * d; if ((c.kind === 'cow' || away || this.off(x, z)) && this.path(c, x, z)) { c.tx = x; c.tz = z; return true; } } return false; }
   scare(p, R) { for (const c of this.list) { const d = Math.hypot(c.p.x - p.x, c.p.z - p.z); if (d > (c.kind === 'cow' ? R * .5 : R)) continue; if (this.walk(c, p, c.kind === 'cow' ? 7 : 15)) { c.st = 'flee'; c.t = r.range(4, 7); c.boss = null; } else if (c.st === 'lie') { c.st = 'stand'; c.t = 4; } } }
   next(c) { const u = r(), l = c.K.lie; c.boss = null; if (u < l && this.off(c.p.x, c.p.z)) { c.st = 'lie'; c.t = r.range(30, 110); } else if (u < l + .26 && this.walk(c)) { c.st = 'walk'; c.t = 40; } else if (u < l + .4 && c.kind !== 'dog') { c.st = 'graze'; c.t = r.range(8, 25); } else { c.st = 'stand'; c.t = r.range(5, 16); } }
-  update(dt) {
+  update(dt) { if ((this.rt = (this.rt || 0) - dt) < 0) { this.rt = .5; this.roam(); }
     const G = this.G, P = G.player, f = G.focus; for (const c of this.list) {
       const K = c.K, D = Math.hypot(c.p.x - f.x, c.p.z - f.z); if (D > 190) continue; c.t -= dt; const dog = c.kind === 'dog', small = c.kind !== 'cow';
       // cars asked for room: walk to the nearest footpath
-      if (c.road > 0) { c.road -= dt; if (c.st !== 'aside') { const b = blocks.reduce((a, q) => { const d = w => Math.hypot(Math.max(w.x0 + 1.4 - c.p.x, 0, c.p.x - w.x1 + 1.4), Math.max(w.z0 + 1.4 - c.p.z, 0, c.p.z - w.z1 + 1.4)); return d(q) < d(a) ? q : a; }); c.tx = clamp(c.p.x, b.x0 + 1.4, b.x1 - 1.4); c.tz = clamp(c.p.z, b.z0 + 1.4, b.z1 - 1.4); c.st = 'aside'; c.t = 12; } }
+      if (c.road > 0) { c.road -= dt; if (c.st !== 'aside') { const q = roadAt(c.p.x, c.p.z); if (q) { const e = q.s.e, s = q.s.s + q.t * Math.hypot(q.s.b[0] - q.s.a[0], q.s.b[1] - q.s.a[1]), m = along(e, s), side = (c.p.x - m.x) * -Math.cos(m.yaw) + (c.p.z - m.z) * Math.sin(m.yaw) >= 0 ? 1 : -1, o = along(e, s, side * (e.w / 2 + .9)); c.tx = o.x; c.tz = o.z; } c.st = 'aside'; c.t = 12; } }
       if (small) { if (!P.car && D < .75 && c.st !== 'flee') { const a = Math.atan2(c.p.x - f.x, c.p.z - f.z); if (this.clear(c.p.x + Math.sin(a) * .5, c.p.z + Math.cos(a) * .5, K.R)) { c.p.x += Math.sin(a) * dt * 1.6; c.p.z += Math.cos(a) * dt * 1.6; } if (c.st === 'lie') { c.st = 'stand'; c.t = 3; } }
         if ((c.car = (c.car || 0) - dt) < 0) { c.car = .25; if (D < 90) for (const v of G.traffic.list) { const s = v.vel.lengthSq(); if (s < 5) continue; const dx = c.p.x - v.pos.x, dz = c.p.z - v.pos.z, a = (dx * v.vel.x + dz * v.vel.z) / Math.sqrt(s); if (a > -1 && a < 9 && Math.abs(dx * v.vel.z - dz * v.vel.x) / Math.sqrt(s) < v.T.hx + .5) { const q = { x: v.pos.x + v.vel.x * .3, z: v.pos.z + v.vel.z * .3 }; if (this.walk(c, q, 7)) { c.st = 'flee'; c.t = 2.5; } break; } }
           // a curious dog tags along for a while

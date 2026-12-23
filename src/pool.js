@@ -19,3 +19,6 @@ export function mirror(renderer, scene, camera, fr, on, far = 95) {
 }
 // shaders for the small picture, made while the game loads
 export function warm(renderer, scene, camera) { if (!list.length) return; rt = rt || new THREE.WebGLRenderTarget(64, 64, { type: THREE.HalfFloatType, generateMipmaps: false }); uMir.value = rt.texture; const g = new THREE.Group(), seen = new Set(); scene.traverse(o => { if (o.isMesh && o.layers.isEnabled(MIRROR) && !seen.has(o.material)) { seen.add(o.material); g.add(new THREE.Mesh(o.geometry, o.material)); } }); renderer.setRenderTarget(rt); renderer.compile(g, camera, scene); renderer.setRenderTarget(null); const h = new THREE.Group(), tm = renderer.toneMapping; h.add(new THREE.Mesh(list[0].geometry, list[0].userData.mt[1])); renderer.toneMapping = THREE.CustomToneMapping; renderer.compile(h, camera, scene); renderer.toneMapping = tm; }
+
+// a pond that is no longer near is forgotten
+export function unpool(w) { const i = list.indexOf(w); if (i >= 0) list.splice(i, 1); }

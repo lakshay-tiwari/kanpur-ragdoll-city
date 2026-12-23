@@ -16,7 +16,7 @@ export function orient() {
   $('#turn').classList.toggle('on', upright()); for (const f of listeners) f();
 }
 // a finger's place on the glass -> its place in the (perhaps turned) game
-const at = e => turned ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
+export const at = e => turned ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
 export async function goWide() {
   if (!TOUCH) return;
   try { if (!document.fullscreenElement && root.requestFullscreen) await root.requestFullscreen({ navigationUI: 'hide' }); } catch { /* not allowed here; the game also works in the page */ }
@@ -30,7 +30,7 @@ export function touchControls(G, { pause }) {
   const K = G.K, pad = $('#touch'), stick = $('#stick'), knob = $('#stick i'), R = 52, fingers = new Map(), held = new Map(), btn = Object.fromEntries([...pad.querySelectorAll('[data-a]')].map(b => [b.dataset.a, b]));
   const setTouch = on => { G.touch = on; root.classList.toggle('touch', on); }; setTouch(TOUCH);
   if (!TOUCH) addEventListener('pointerdown', e => { const on = e.pointerType === 'touch'; if (on !== G.touch) setTouch(on); }, true);
-  const look = (dx, dy) => { const P = G.player; P.yaw -= dx * .0062; P.pitch = clamp(P.pitch + dy * .005, -.5, 1.25); if (Math.abs(dx) + Math.abs(dy) > .6) G.idleMouse = 0; };
+  const look = (dx, dy) => { const P = G.player; const k = P.car ? .6 : 1; P.yaw -= dx * .0062 * k; P.pitch = clamp(P.pitch + dy * .005 * k, -.5, 1.25); if (Math.abs(dx) + Math.abs(dy) > .6) G.idleMouse = 0; };
   const move = (dx, dy) => {
     const l = Math.hypot(dx, dy), k = l > R ? R / l : 1, m = Math.min(1, l / R); knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
     const on = m > .14; K.ax = on ? dx * k / R : 0; K.ay = on ? dy * k / R : 0; K.run = !G.player.car && l > R * (K.run ? .82 : .96); stick.classList.toggle('run', K.run);
