@@ -25,7 +25,6 @@ To open it on a phone on the same Wi-Fi, use `npm run dev -- --host`.
 | Right click or F | Grab |
 | E | Take or leave a vehicle |
 | G | Sutli bomb |
-| R | Go ragdoll |
 | Q | Slow motion |
 | H | Horn |
 | M | City map |

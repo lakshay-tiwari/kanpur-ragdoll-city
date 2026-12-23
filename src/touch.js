@@ -37,7 +37,7 @@ export function touchControls(G, { pause }) {
   };
   const rest = () => { K.ax = K.ay = 0; K.run = false; knob.style.transform = ''; stick.style.left = stick.style.top = ''; stick.classList.remove('on', 'run'); };
   // buttons that act once, and buttons that count for as long as they are held
-  const ONCE = { punch: () => G.player.punch(), grab: () => G.player.grab(), bomb: () => G.act('KeyG'), ragdoll: () => G.act('KeyR'), use: () => G.act('KeyE'), horn: () => G.act('KeyH'), slow: () => { G.act('KeyQ'); btn.slow.classList.toggle('lit', G.slow()); } }, HOLD = { jump: 'jump', drift: 'jump', brake: 'brk', go: 'fwd', rev: 'back', left: 'left', right: 'right' }, PAIR = { go: 'rev', rev: 'go', left: 'right', right: 'left' };
+  const ONCE = { punch: () => G.player.punch(), grab: () => G.player.grab(), bomb: () => G.act('KeyG'), use: () => G.act('KeyE'), horn: () => G.act('KeyH'), slow: () => { G.act('KeyQ'); btn.slow.classList.toggle('lit', G.slow()); } }, HOLD = { jump: 'jump', drift: 'jump', brake: 'brk', go: 'fwd', rev: 'back', left: 'left', right: 'right' }, PAIR = { go: 'rev', rev: 'go', left: 'right', right: 'left' };
   // thumbs are not exact: a touch just beside a driving button counts for it, and sliding goes over to whichever of the two is closer
   const gap = (a, e) => { const q = btn[a].getBoundingClientRect(); return Math.hypot(e.clientX - q.left - q.width / 2, e.clientY - q.top - q.height / 2) - q.width / 2; }, beside = e => { let b = null, m = 30; if (G.player.car) for (const a in PAIR) { const d = gap(a, e); if (d < m) { m = d; b = btn[a]; } } return b; };
   const press = (f, b) => { f.b = b; b.classList.add('down'); f.key = HOLD[b.dataset.a]; if (f.key) { held.set(f.key, (held.get(f.key) || 0) + 1); K[f.key] = true; } }, lift = f => { if (f.key) { const n = held.get(f.key) - 1; held.set(f.key, n); if (n <= 0) K[f.key] = false; } if (f.b) f.b.classList.remove('down'); f.key = null; };
@@ -72,8 +72,8 @@ export function touchControls(G, { pause }) {
   onTurn(() => { if (upright()) placed(); });
   // show only the buttons that mean something right now
   let n = 0; G.touchUI = () => {
-    if (!G.touch || ++n % 6) return; const P = G.player, near = !P.car && !P.h.rag && P.near(), s = `${!!P.car}|${near ? near.type : ''}|${!!P.held}|${!!P.h.rag}`; if (s === was) return;
+    if (!G.touch || ++n % 6) return; const P = G.player, near = !P.car && !P.h.rag && !(P.jack && P.jack.i >= 0) && P.near(), s = `${!!P.car}|${near ? near.type : ''}|${!!P.held}|${!!P.h.rag}`; if (s === was) return;
     if (was && !!P.car !== was.startsWith('true')) for (const [id, f] of [...fingers]) if (f.key || f.kind === 'stick') release(id); // a held pedal must not turn into a jump, nor the stick into steering
-    was = s; pad.classList.toggle('car', !!P.car); btn.use.style.display = P.car || near ? '' : 'none'; btn.use.textContent = P.car ? 'Get out' : near ? ({ auto: 'Take auto', erick: 'Take e-rickshaw', bike: 'Take bike', bus: 'Take bus', rbus: 'Take bus', truck: 'Take truck', taxi: 'Take taxi' }[near.type] || 'Take car') : ''; btn.punch.textContent = P.held ? 'Throw' : 'Punch'; btn.grab.style.visibility = P.held ? 'hidden' : ''; btn.ragdoll.textContent = P.h.rag ? 'Get up' : 'Fall';
+    was = s; pad.classList.toggle('car', !!P.car); btn.use.style.display = P.car || near ? '' : 'none'; btn.use.textContent = P.car ? 'Get out' : near ? ({ auto: 'Take auto', erick: 'Take e-rickshaw', bike: 'Take bike', bus: 'Take bus', rbus: 'Take bus', truck: 'Take truck', taxi: 'Take taxi' }[near.type] || 'Take car') : ''; btn.punch.textContent = P.held ? 'Throw' : 'Punch'; btn.grab.style.visibility = P.held ? 'hidden' : ''; btn.jump.textContent = P.h.rag ? 'Get up' : 'Jump';
   };
 }
