@@ -39,5 +39,11 @@ export const audio = {
   blow(f, v, dur, wave, at, bright) { if (!A || !(v >= .004)) return; const t = A.currentTime + at, o = A.createOscillator(), b = A.createBiquadFilter(), k = A.createGain(); o.type = wave; o.frequency.setValueAtTime(f * .96, t); o.frequency.linearRampToValueAtTime(f, t + .03); b.type = 'peaking'; b.frequency.value = bright; b.Q.value = 1.2; b.gain.value = 9; k.gain.setValueAtTime(0, t); k.gain.linearRampToValueAtTime(v, t + .015); k.gain.setValueAtTime(v, t + dur - .03); k.gain.linearRampToValueAtTime(0, t + dur); o.connect(b).connect(k).connect(out); o.start(t); o.stop(t + dur + .02); },
   yell(v, fem) { if (!audio.gate('yell', 110)) return; const f = (fem ? 420 : 230) * (.85 + Math.random() * .4); audio.tone(f * 1.25, f * .7, v * .5, .45, 'sawtooth', 0, 900 + Math.random() * 400); },
   bell(v) { for (const [m, k] of [[1, 1], [2.01, .5], [2.9, .35], [4.1, .2]]) audio.tone(520 * m, 518 * m, v * .16 * k, 2.6 / m); },
+  // a mission: passed (dhol and a rising tune), failed, a tick of the countdown, a police siren
+  dhol(low, v, at = 0) { low ? audio.tone(128, 60, .55 * v, .24, 'sine', at) : audio.tone(430, 330, .2 * v, .08, 'triangle', at); },
+  win() { for (const [t, low] of [[0, 1], [.16, 0], [.24, 0], [.32, 1], [.48, 0], [.64, 1], [.72, 0], [.8, 0], [.96, 1]]) audio.dhol(low, 1, t); [523, 659, 784, 1047, 1319].forEach((f, i) => audio.tone(f, f, .13, .5, 'triangle', .1 + i * .13)); },
+  lose() { [392, 349, 311, 262].forEach((f, i) => audio.tone(f, f * .97, .14, .42, 'triangle', i * .2)); audio.tone(110, 55, .4, .6, 'sine', .62); },
+  tick(last) { audio.tone(last ? 1175 : 784, last ? 1175 : 784, .13, last ? .5 : .13, 'triangle'); },
+  siren(v, up) { audio.tone(up ? 640 : 1150, up ? 1150 : 640, .12 * v, .5, 'triangle', 0, 1100); },
   score(n) { audio.tone(660 + n * 55, 700 + n * 60, .1, .12, 'triangle'); audio.tone(990 + n * 80, 1000 + n * 80, .08, .16, 'triangle', .06); },
 };
