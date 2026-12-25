@@ -1,16 +1,15 @@
 // The city map: the full-screen one, which can be moved, zoomed and searched, and the round one in the corner of the game.
 import { TOUCH, at } from './touch.js'; import { clamp } from './util.js';
-import { net, WET, PLACES, SPOTS, TILE, tile, route, placeAt, along } from './net.js'; import { onWay } from './racers.js';
+import { net, WET, PLACES, SPOTS, TILE, tile, route, placeAt, along } from './net.js'; import { onWay } from './racers.js'; import { bring } from './lucknow.js';
 const $ = s => document.querySelector(s), FONT = '"Noto Sans","Noto Sans Devanagari","Nirmala UI",sans-serif', far = p => p.len < 950 ? `${Math.round(p.len / 10) * 10} m` : `${(p.len / 1000).toFixed(1)} km`;
 const line = (k, p, w, f) => { k.strokeStyle = f; k.lineWidth = w; k.beginPath(); p.forEach((q, i) => i ? k.lineTo(q[0], q[1]) : k.moveTo(q[0], q[1])); k.stroke(); };
 const arrow = (k, r, line) => { k.fillStyle = '#b3201c'; k.strokeStyle = '#fff'; k.lineWidth = line; k.beginPath(); k.moveTo(0, -r); k.lineTo(r * .7, r * .77); k.lineTo(0, r * .38); k.lineTo(-r * .7, r * .77); k.closePath(); k.stroke(); k.fill(); };
 export class CityMap {
   constructor(G) {
     this.G = G; this.open = false; this.v = null; this.boxes = []; this.key = ''; const big = this.big = $('#big'), c = this.c = $('#big canvas'); this.k = c.getContext('2d'); this.sheet = document.createElement('canvas'); this.mk = $('#map').getContext('2d'); this.close = document.createElement('canvas');
-    for (const e of net.edges) { const x = e.p.map(q => q[0]), z = e.p.map(q => q[1]); e.box = [Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)]; }
     $('#shut').onclick = () => this.toggle(false); $('#nearer').onclick = () => this.zoom(1.6); $('#wider').onclick = () => this.zoom(1 / 1.6); $('#whole').onclick = () => { this.v = null; this.draw(); }; $('#find').onclick = () => { const p = G.player.pos; this.show(p.x, p.z); };
-    $('#goto').onclick = async () => { const p = this.aim; if (!p) return; this.toggle(false); this.aim = this.way = null; await G.travel(p.x, p.z); };
-    for (const p of [...SPOTS.filter(p => p.top), ...SPOTS.filter(p => p.mark && !p.top), ...PLACES.filter(p => p.big), ...PLACES.filter(p => !p.big)]) { const b = document.createElement('button'); b.textContent = p.n; if (p.mark) b.className = 'mark'; b.onclick = () => { this.pick(p.x, p.z, p); this.show(p.x, p.z); }; $('#spots').append(b); }
+    $('#goto').onclick = async () => { const p = this.aim; if (!p) return; this.toggle(false); this.aim = this.way = null; await G.travel(...p.go || [p.x, p.z]); if (p.go) { const P = G.player, y = Math.atan2(p.x - P.pos.x, p.z - P.pos.z); P.h.yaw = y; P.yaw = y + Math.PI; } };
+    this.town = 'Kanpur'; this.cities();
     // one finger or the mouse moves the map, two fingers or the wheel zoom it, a short press picks a place
     const F = new Map(); let gap = 0, gone = 0; const mid = () => { const l = [...F.values()]; return [l.reduce((s, q) => s + q[0], 0) / l.length, l.reduce((s, q) => s + q[1], 0) / l.length, l.length > 1 ? Math.hypot(l[0][0] - l[1][0], l[0][1] - l[1][1]) : 0]; };
     c.addEventListener('pointerdown', e => { e.preventDefault(); if (!F.size) gone = 0; F.set(e.pointerId, at(e)); try { c.setPointerCapture(e.pointerId); } catch { /* already lifted */ } gap = mid()[2]; if (F.size > 1) gone = 99; });
@@ -19,18 +18,31 @@ export class CityMap {
     c.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = at(e); this.zoom(Math.exp(-clamp(e.deltaY * (e.deltaMode ? 30 : 1), -240, 240) * (e.ctrlKey ? .01 : .0022)), x, y); }, { passive: false });
     addEventListener('keydown', e => { if (!this.open) return; if (e.key === '+' || e.key === '=') this.zoom(1.4); if (e.key === '-') this.zoom(1 / 1.4); });
   }
+  // ---- the row of buttons: the two cities, then the places of the one that is chosen
+  cities() {
+    const nav = $('#spots'), mine = p => (p.city || 'Kanpur') === this.town, S = SPOTS.filter(mine), P = PLACES.filter(mine), ready = this.town === 'Kanpur' || net.two; nav.replaceChildren();
+    for (const n of ['Kanpur', 'Lucknow']) { const b = document.createElement('button'); b.textContent = n; b.className = 'town'; b.setAttribute('aria-pressed', n === this.town); b.onclick = () => this.visit(n); nav.append(b); }
+    if (ready) for (const p of [...S.filter(p => p.top), ...S.filter(p => p.mark && !p.top), ...P.filter(p => p.big), ...P.filter(p => !p.big)]) { const b = document.createElement('button'); b.textContent = p.n; if (p.mark) b.className = 'mark'; b.onclick = () => { this.pick(p.x, p.z, p); this.show(p.x, p.z); }; nav.append(b); }
+    this.key = ''; if (this.open) { this.note(); this.draw(); }
+  }
+  async visit(n) {
+    this.town = n; this.cities(); $('#spots').scrollLeft = 0; if (n === 'Lucknow' && !net.two) { $('#way').textContent = 'Lucknow is loading'; try { await bring(this.G, true); } catch { if (this.town === n) $('#way').textContent = 'Lucknow did not load. Check the internet, then press Lucknow again'; return; } if (this.town !== n || !this.open) return; }
+    const b = n === 'Lucknow' ? [4350, net.two[1], net.two[2], -980] : net.one; this.v = this.whole(b); this.note(); this.draw();
+  }
   // ---- the view: middle x, z and s = screen points per metre
-  fit() { const w = this.big.clientWidth, h = this.big.clientHeight, b = net.box; this.W = w; this.H = h; this.low = Math.min(w / (b[2] - b[0]), h / (b[3] - b[1])) * .94; if (!this.v) this.v = { x: (b[0] + b[2]) / 2, z: (b[1] + b[3]) / 2, s: this.low }; const v = this.v; v.s = clamp(v.s, this.low, 4); v.x = clamp(v.x, b[0], b[2]); v.z = clamp(v.z, b[1], b[3]); }
+  fit() { const w = this.big.clientWidth, h = this.big.clientHeight, b = net.box; this.W = w; this.H = h; this.low = this.whole(b).s; if (!this.v) this.v = this.whole(b); const v = this.v; v.s = clamp(v.s, this.low, 4); v.x = clamp(v.x, b[0], b[2]); v.z = clamp(v.z, b[1], b[3]); }
+  // the view that shows all of box b between the two bars
+  whole(b) { const t = $('#spots').offsetHeight, u = $('#mapbar').offsetHeight, s = Math.min(this.W / (b[2] - b[0]), (this.H - t - u) / (b[3] - b[1])) * .96; return { x: (b[0] + b[2]) / 2, z: (b[1] + b[3]) / 2 + (u - t) / 2 / s, s }; }
   zoom(f, x = this.W / 2, y = this.H / 2) { const v = this.v, s = clamp(v.s * f, this.low, 4); v.x += (x - this.W / 2) * (1 / v.s - 1 / s); v.z += (y - this.H / 2) * (1 / v.s - 1 / s); v.s = s; this.draw(); }
   show(x, z) { this.v.x = x; this.v.z = z; this.v.s = Math.max(this.v.s, .55); this.draw(); }
   toggle(on = !this.open) {
     if (on === this.open) return; this.open = on; this.big.classList.toggle('on', on); const G = this.G; for (const k in G.K) if (G.K[k] === true) G.K[k] = false;
-    if (on) { if (document.pointerLockElement) document.exitPointerLock(); if (!this.seen) { this.seen = 1; this.fit(); const p = G.player.pos; Object.assign(this.v, { x: p.x, z: p.z, s: Math.max(this.low, Math.min(this.W / 2600, this.H / 1500)) }); } this.note(); this.key = ''; this.draw(); } else if (G.live) G.lock();
+    if (on) { if (document.pointerLockElement) document.exitPointerLock(); if (!this.seen) { this.seen = 1; this.fit(); const p = G.player.pos; Object.assign(this.v, { x: p.x, z: p.z, s: Math.max(this.low, Math.min(this.W / 2600, this.H / 1500)) }); } { const t = G.player.pos.x > 3000 ? 'Lucknow' : 'Kanpur'; if (t !== this.town) { this.town = t; this.cities(); } } bring(G).catch(() => { /* pressing Lucknow tries again */ }); this.note(); this.key = ''; this.draw(); } else if (G.live) G.lock();
   }
   // ---- choosing where to go
   tap(x, y) { const b = this.boxes.find(b => b[4] && x > b[0] - 5 && x < b[2] + 5 && y > b[1] - 5 && y < b[3] + 5); if (b) return this.pick(b[4].x, b[4].z, b[4]); this.pick(this.v.x + (x - this.W / 2) / this.v.s, this.v.z + (y - this.H / 2) / this.v.s); }
-  pick(x, z, p) { if (this.aim?.fixed) return this.draw(); const P = this.G.player.pos; this.aim = { x, z, n: p?.n || placeAt(x, z)?.n || 'this spot' }; this.way = route(P.x, P.z, x, z); this.note(); this.draw(); }
-  note() { const a = this.aim, w = this.way, cop = this.G.police?.stars > 0; /* nobody jumps away from the police */ $('#goto').hidden = !a || !!a.fixed || cop; if (a) $('#goto').textContent = `Go to ${a.n}`; $('#way').textContent = a ? w ? `${a.n[0].toUpperCase() + a.n.slice(1)}: ${far(w)} by road${cop && !a.fixed ? '. Lose the police first' : ''}` : `No road leads to ${a.n}` : TOUCH ? 'Tap a place to see the way' : 'Click a place to see the way'; for (const b of $('#spots').children) b.setAttribute('aria-pressed', !!a && b.textContent === a.n); }
+  pick(x, z, p) { if (this.aim?.fixed) return this.draw(); const P = this.G.player.pos; this.aim = { x, z, n: p?.n || placeAt(x, z)?.n || 'this spot', go: p?.go }; this.way = route(P.x, P.z, x, z); this.note(); this.draw(); }
+  note() { const a = this.aim, w = this.way, cop = this.G.police?.stars > 0; /* nobody jumps away from the police */ $('#goto').hidden = !a || !!a.fixed || cop; if (a) $('#goto').textContent = `Go to ${a.n}`; $('#way').textContent = a ? w ? `${a.n[0].toUpperCase() + a.n.slice(1)}: ${far(w)} by road${cop && !a.fixed ? '. Lose the police first' : ''}` : `No road leads to ${a.n}` : TOUCH ? 'Tap a place to see the way' : 'Click a place to see the way'; for (const b of $('#spots').children) if (b.className !== 'town') b.setAttribute('aria-pressed', !!a && b.textContent === a.n); }
   // what is left of a way that is laid down, and how far along it the goal is
   rest(w, P, a) { const s = onWay(w, P.x, P.z)[0], i = w.at.findIndex(q => q > s + 1), m = along(w, s, 0, {}); return { p: [[m.x, m.z], ...i < 0 ? [] : w.p.slice(i)], len: Math.abs(onWay(w, a.x, a.z)[0] - s) }; }
   // now and then: the way worked out afresh from where one is
@@ -53,9 +65,9 @@ export class CityMap {
     const key = `${v.x.toFixed(1)}|${v.z.toFixed(1)}|${v.s.toFixed(4)}`; if (key !== this.key) { this.key = key; const q = L.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.scale(R * v.s, R * v.s); q.translate(-B[0], -B[1]); this.paint(q, B, 1 / v.s); }
     k.setTransform(1, 0, 0, 1, 0, 0); k.drawImage(L, 0, 0); k.setTransform(R, 0, 0, R, 0, 0); k.save(); k.translate(W / 2, H / 2); k.scale(v.s, v.s); k.translate(-v.x, -v.z); this.trail(k, Math.max(10, 7 / v.s)); k.restore();
     if (v.s > .5) { const dot = (p, f, r) => { const x = X(p.x), y = Y(p.z); if (x < 0 || x > W || y < 0 || y > H) return; k.fillStyle = f; k.strokeStyle = '#1a1210'; k.lineWidth = 1.2; k.beginPath(); k.arc(x, y, r, 0, 7); k.fill(); k.stroke(); }; for (const q of G.traffic.list) if (q !== G.player.car) dot(q.pos, q.type === 'auto' ? '#1f7a3f' : '#33302c', 4); for (const q of G.cows) dot(q.p, '#fff', 5); }
-    // names: the chosen place first, then areas and landmarks, then streets where there is room
+    // names: the two cities when seen from far, then the chosen place, then areas and landmarks, then streets where there is room
     const f = TOUCH ? .84 : 1; const mx = X(G.player.pos.x), my = Y(G.player.pos.z); this.boxes = [[mx - 15, my - 15, mx + 15, my + 15, null]]; this.rest = []; const A = this.aim; if (A) { k.fillStyle = '#1f63d8'; k.strokeStyle = '#fff'; k.lineWidth = 4; k.beginPath(); k.arc(X(A.x), Y(A.z), 11, 0, 7); k.fill(); k.stroke(); }
-    const S = SPOTS.map(p => [p, (A && p.n === A.n ? 9 : 0) + (p.top ? 4 : p.big ? 3 : p.mark ? 2 : 1)]).sort((a, b) => b[1] - a[1]); for (const [p] of S) this.label(v.s > 1 && !p.mark ? `${p.n}  ${p.hi}` : p.n, X(p.x), Y(p.z), (p.big ? 23 : p.mark ? 17 : 18) * f, p.mark ? '#1c4f7c' : '#7a1512', p, p.mark ? '#1c4f7c' : '');
+    if (net.two && v.s < this.low * 1.9) for (const [n, b, x] of [['KANPUR', net.one, 0], ['LUCKNOW', net.two, 6595]]) if (this.label(n, X(x || (b[0] + b[2]) / 2), Y(b[1]) + 26 * f, 34 * f, '#1a1210')) this.boxes.push(this.rest.at(-1)); const S = SPOTS.filter(p => !p.city || net.two).map(p => [p, (A && p.n === A.n ? 9 : 0) + (p.top ? 4 : p.big ? 3 : p.mark ? 2 : 1)]).sort((a, b) => b[1] - a[1]); for (const [p] of S) this.label(v.s > 1 && !p.mark ? `${p.n}  ${p.hi}` : p.n, X(p.x), Y(p.z), (p.big ? 23 : p.mark ? 17 : 18) * f, p.mark ? '#1c4f7c' : '#7a1512', p, p.mark ? '#1c4f7c' : '');
     if (v.s > .3) { const seen = new Map(), all = this.boxes; this.boxes = [...all]; for (const e of net.edges) { if (!e.name || e.len < 50 || e.box[2] < B[0] || e.box[0] > B[2] || e.box[3] < B[1] || e.box[1] > B[3]) continue; const m = e.p[e.p.length >> 1], x = X(m[0]), y = Y(m[1]), l = seen.get(e.name) || []; if (l.some(q => Math.hypot(q[0] - x, q[1] - y) < 420)) continue; if (this.label(e.name, x, y, 14 * f, '#4a3a2c')) { l.push([x, y]); seen.set(e.name, l); this.boxes.push(this.rest.at(-1)); } } this.boxes = all; }
     k.save(); const P = G.player; k.translate(X(P.pos.x), Y(P.pos.z)); k.rotate(Math.PI - (P.car ? P.car.yaw : P.h.yaw)); arrow(k, TOUCH ? 17 : 20, 4); k.restore();
   }

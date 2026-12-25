@@ -21,6 +21,14 @@ The finished game is a folder of plain files, so any host can serve `dist/`: Ver
 
 On Vercel, the live site counts visitors with Vercel Web Analytics. It has to be switched on once in the project's Analytics tab. `src/analytics.js` is the only file that knows about it. Builds made anywhere else leave it out by themselves, so moving to another host needs no change in the code.
 
+## Two cities
+
+The city map has a button for Kanpur and one for Lucknow. Drive the highway between them, past the toll plaza and a dhaba, or pick a place on the map and press "Go to". Lucknow loads in the background after the game has started, so Kanpur opens as fast as before.
+
+In Lucknow you will find Rumi Darwaza, the Bara and Chota Imambara, Husainabad Clock Tower, Hazratganj, Vidhan Sabha, Charbagh, Ambedkar Park, the 1090 crossing, Marine Drive, Lulu Mall, Ekana Stadium and Janeshwar Mishra Park.
+
+Main roads, railway, metro and rivers follow the real map at a quarter of the distance. The highway is shortened further. Side streets, houses, the dhaba and the gate at the edge of Lucknow are made up, and some landmarks are moved or resized a little to fit.
+
 ## Story
 
 **Kanpur ka Boss** has eight missions and an ending. You arrive at Kanpur Central with one bag and no money. From there you deliver laddus, steal back an SUV, race on The Mall Road, drift at Green Park, shake off the police, break up a gang's stalls in a five-minute bawaal and chase Dabbu Don to the Ganga Barrage.
