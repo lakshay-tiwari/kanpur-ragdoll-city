@@ -27,7 +27,7 @@ export class Story {
   first() { this.acts[0]?.(); }
   menu() {
     const n = this.next, N = MISSIONS.length, all = n >= N, play = ['Keep going', () => this.G.play()], roam = ['Free play', () => this.G.play()], list = n ? ['Missions', () => this.missions()] : null, go = [n ? 'Continue story' : 'Start story', () => this.start(n)];
-    const away = !this.on && this.G.town() === 'Lucknow'; /* the story plays in Kanpur, so there free play comes first */ mark(this.G.town(), this.on || this.G.police.stars > 0 || this.G.police.busy, this.G.started);
+    const away = !this.on && this.G.town() !== 'Kanpur'; /* the story plays in Kanpur, so there free play comes first */ mark(this.G.town(), this.on || this.G.police.stars > 0 || this.G.police.busy, this.G.started);
     const b = this.on ? [play, ['Restart mission', () => this.start(this.n, true)], ['Leave mission', () => this.leave()]] : this.free ? [play, ...all ? [list] : [go, list]] : all ? [roam, list] : away ? [roam, go, list] : [go, roam, list];
     ['#play', '#alt', '#list'].forEach((s, i) => { const q = b[i]; $(s).hidden = !q; this.acts[i] = q && q[1]; if (q) put($(s), q[0]); });
     put($('#tale'), this.on ? `Mission ${this.n + 1} of ${N}: ${MISSIONS[this.n].name}` : (away && !all ? `The story plays in Kanpur.${n ? ' ' : ''}` : '') + (all ? `Story finished. You are ${rank(this.stars)}, with ${this.stars} of ${N * 3} stars.` : n ? `Next is mission ${n + 1} of ${N}, ${MISSIONS[n].name}. You have ${this.stars} ${this.stars === 1 ? 'star' : 'stars'}.` : ''));

@@ -1,5 +1,5 @@
 // Story cars that drive themselves: the rivals on The Mall Road, the police, Dabbu Don. Each follows a way along the streets, looks for room between the others, and can be pushed about.
-import { net, path, along, route, roadAt, groundAt } from './net.js'; import { clamp, damp, angDiff, lin } from './util.js';
+import { net, path, along, route, roadAt, groundAt, fenced } from './net.js'; import { clamp, damp, angDiff, lin } from './util.js';
 // where (x, z) is along a way: [metres from its start, metres to the right of it, distance to it], looked for between s0 and s1
 export function onWay(w, x, z, s0 = 0, s1 = w.len) {
   const { p, at } = w; let m = 1e12, S = s0, O = 0;
@@ -16,6 +16,8 @@ export function way(...stops) {
   return path(p);
 }
 const _a = {}, _b = {};
+// are these two on different sides of this piece of street?
+const over = ({ a, b }, p, q) => ((p.x - a[0]) * (b[1] - a[1]) - (p.z - a[1]) * (b[0] - a[0])) * ((q.x - a[0]) * (b[1] - a[1]) - (q.z - a[1]) * (b[0] - a[0])) < 0;
 export class Racer {
   // w: its way, s: metres along it. o: top speed (m/s), side (metres to the right of the middle it likes; negative keeps left), col, tough (share of the damage it takes), grip
   constructor(G, type, w, s, o = {}) {
@@ -32,8 +34,8 @@ export class Racer {
   }
   // the best line for the next moment: near the side it likes, near the one it is on, and free
   choose() {
-    const { v, w, s, f } = this, see = 9 + f * 2.1, q = along(w, Math.min(w.len, s + 5 + f * .5), 0, _a), r = roadAt(q.x, q.z); this.room = Math.max(1.6, (r && r.out < 0 ? r.s.h : 3.4) - v.T.hx - .35); const R = this.room, like = clamp(this.side, -R, R), O = this.free ? [] : this.ahead(see); let best = 1e9, to = like;
-    for (let u = -R; u <= R + .01; u += .6) { let c = Math.abs(u - like) * .3 + Math.abs(u - this.off) * .55; for (const [d, l, vs, hw, hl] of O) { const need = hw + v.T.hx + .4, g = Math.abs(l - u); if (g > need + .7 || d < -hl - v.T.hz - .5) continue; const t = Math.max(0, d - hl - v.T.hz) / Math.max(.5, f - vs); if (t > 3) continue; c += (g < need ? 40 : 6 * (need + .7 - g)) / (.35 + t); } if (c < best) { best = c; to = u; } }
+    const { v, w, s, f } = this, see = 9 + f * 2.1, q = along(w, Math.min(w.len, s + 5 + f * .5), 0, _a), r = roadAt(q.x, q.z); this.room = Math.max(1.6, (r && r.out < 0 ? r.s.h : 3.4) - v.T.hx - .35); const R = this.room, F = r && r.out < 0 && fenced(r.s.e) ? v.T.hx + 1.1 : 0, S = (Math.abs(this.off) > .5 ? this.off : this.side) > 0 ? 1 : -1, /* a fence in the middle: stay on this side of it */ like = F ? S * clamp(this.side * S, F, R) : clamp(this.side, -R, R), O = this.free ? [] : this.ahead(see); let best = 1e9, to = like;
+    for (let u = -R; u <= R + .01; u += .6) { if (F && u * S < F) continue; let c = Math.abs(u - like) * .3 + Math.abs(u - this.off) * .55; for (const [d, l, vs, hw, hl] of O) { const need = hw + v.T.hx + .4, g = Math.abs(l - u); if (g > need + .7 || d < -hl - v.T.hz - .5) continue; const t = Math.max(0, d - hl - v.T.hz) / Math.max(.5, f - vs); if (t > 3) continue; c += (g < need ? 40 : 6 * (need + .7 - g)) / (.35 + t); } if (c < best) { best = c; to = u; } }
     this.to = to; this.lim = 99; if (best > 25) for (const [d, l, vs, hw, hl] of O) if (Math.abs(l - to) < hw + v.T.hx + .25 && d > 0) this.lim = Math.min(this.lim, Math.max(0, vs) + Math.sqrt(Math.max(0, 14 * (d - hl - v.T.hz - 1.5))));
   }
   update(dt) {
@@ -53,6 +55,6 @@ export class Racer {
     if (near) { const t = Math.min(1.2, D / 16), x = who.x + vel.x * t, z = who.z + vel.z * t, l = Math.hypot(x - p.x, z - p.z) || 1; w = path([[p.x, p.z], [x + (x - p.x) / l * 9, z + (z - p.z) / l * 9]]); } else w = way([p.x, p.z], [who.x, who.z]); if (w && w.len > 3) { this.done = false; this.w = w; this.s = near ? 0 : onWay(w, p.x, p.z, 0, 40)[0]; this.side = near ? 0 : this.like ?? -2; if (near) this.off = 0; }
   }
   // nothing but open street between here and there?
-  clear(q) { const p = this.v.pos, n = Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / 3); for (let i = 1; i < n; i++) { const r = roadAt(p.x + (q.x - p.x) * i / n, p.z + (q.z - p.z) * i / n); if (!r || r.out > 1.4) return false; } return true; }
+  clear(q) { const p = this.v.pos, n = Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / 3); for (let i = 1; i < n; i++) { const r = roadAt(p.x + (q.x - p.x) * i / n, p.z + (q.z - p.z) * i / n); if (!r || r.out > 1.4 || fenced(r.s.e) && over(r.s, p, q)) return false; } return true; }
 }
 export { net, path, along, route };
