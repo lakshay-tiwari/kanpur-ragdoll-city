@@ -23,7 +23,7 @@ On Vercel, the live site counts visitors with Vercel Web Analytics. It has to be
 
 ## Two cities
 
-The city map has a button for Kanpur and one for Lucknow. Drive the highway between them, past the toll plaza and a dhaba, or pick a place on the map and press "Go to". Lucknow loads in the background after the game has started, so Kanpur opens as fast as before.
+The city map has a button for Kanpur and one for Lucknow. Drive the highway between them, past the toll plaza and a dhaba, or pick a place on the map and press "Go to". On the home page you choose where to start, Kanpur or Lucknow, and the choice is kept for the next visit. When you start in Kanpur, Lucknow loads in the background after the game has started. The story plays in Kanpur.
 
 In Lucknow you will find Rumi Darwaza, the Bara and Chota Imambara, Husainabad Clock Tower, Hazratganj, Vidhan Sabha, Charbagh, Ambedkar Park, the 1090 crossing, Marine Drive, Lulu Mall, Ekana Stadium and Janeshwar Mishra Park.
 

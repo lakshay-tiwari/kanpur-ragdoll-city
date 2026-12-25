@@ -6,6 +6,7 @@ import { Human, GR, grp } from './people.js'; import { upright, goWide } from '.
 const $ = s => document.querySelector(s), PI = Math.PI, V = new THREE.Vector3(), W = new THREE.Vector3(), Mx = new THREE.Matrix4(), Q = new THREE.Quaternion(), S1 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), nap = ms => new Promise(r => setTimeout(r, ms));
 const num = n => Math.round(n).toLocaleString('en-IN'), min = t => `${Math.floor(Math.max(0, t) / 60)}:${String(Math.floor(Math.max(0, t) % 60)).padStart(2, '0')}`, far = d => d < 950 ? `${Math.round(d)} m` : `${(d / 1000).toFixed(1)} km`;
 const put = (e, s) => { if (e.textContent !== s) e.textContent = s; }, starry = n => '★'.repeat(n) + (n < 3 ? `<i>${'★'.repeat(3 - n)}</i>` : '');
+const mark = (town, hide, on) => { $('#town').hidden = !!hide; put($('#town span'), on ? 'City' : 'Start in'); for (const b of $('#town').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === town); };
 const GOLD = '#ffc22e', RED = '#ff4a2e';
 export class Story {
   constructor(G) {
@@ -26,9 +27,10 @@ export class Story {
   first() { this.acts[0]?.(); }
   menu() {
     const n = this.next, N = MISSIONS.length, all = n >= N, play = ['Keep going', () => this.G.play()], roam = ['Free play', () => this.G.play()], list = n ? ['Missions', () => this.missions()] : null, go = [n ? 'Continue story' : 'Start story', () => this.start(n)];
-    const b = this.on ? [play, ['Restart mission', () => this.start(this.n, true)], ['Leave mission', () => this.leave()]] : this.free ? [play, ...all ? [list] : [go, list]] : all ? [roam, list] : [go, roam, list];
+    const away = !this.on && this.G.town() === 'Lucknow'; /* the story plays in Kanpur, so there free play comes first */ mark(this.G.town(), this.on || this.G.police.stars > 0 || this.G.police.busy, this.G.started);
+    const b = this.on ? [play, ['Restart mission', () => this.start(this.n, true)], ['Leave mission', () => this.leave()]] : this.free ? [play, ...all ? [list] : [go, list]] : all ? [roam, list] : away ? [roam, go, list] : [go, roam, list];
     ['#play', '#alt', '#list'].forEach((s, i) => { const q = b[i]; $(s).hidden = !q; this.acts[i] = q && q[1]; if (q) put($(s), q[0]); });
-    put($('#tale'), this.on ? `Mission ${this.n + 1} of ${N}: ${MISSIONS[this.n].name}` : all ? `Story finished. You are ${rank(this.stars)}, with ${this.stars} of ${N * 3} stars.` : n ? `Next is mission ${n + 1} of ${N}, ${MISSIONS[n].name}. You have ${this.stars} ${this.stars === 1 ? 'star' : 'stars'}.` : '');
+    put($('#tale'), this.on ? `Mission ${this.n + 1} of ${N}: ${MISSIONS[this.n].name}` : (away && !all ? `The story plays in Kanpur.${n ? ' ' : ''}` : '') + (all ? `Story finished. You are ${rank(this.stars)}, with ${this.stars} of ${N * 3} stars.` : n ? `Next is mission ${n + 1} of ${N}, ${MISSIONS[n].name}. You have ${this.stars} ${this.stars === 1 ? 'star' : 'stars'}.` : ''));
   }
   async missions() { const n = this.next, i = await this.card({ small: `${this.stars} of ${MISSIONS.length * 3} stars`, title: 'Missions', list: MISSIONS.map((m, i) => [m.name, i <= n, this.r[i]?.[0] || 0]), acts: [['Back', -1]] }); if (i >= 0) this.start(i); else this.back(); }
   back() { $('#menu').classList.remove('off'); this.menu(); }
