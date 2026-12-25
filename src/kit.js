@@ -50,7 +50,7 @@ export function grid(v, x, y, z, w, h, nx, ny, o = {}) {
 }
 
 // ---- arches. k: 0 round, about .6 pointed. Opening o wide, springing at sp, rising ri more, in a bay w wide and h high; dp thick
-const arc = (t, k) => Math.sqrt(Math.max(0, 1 - ((Math.abs(t) + k) / (1 + k)) ** 2)) / Math.sqrt(1 - (k / (1 + k)) ** 2);
+export const arc = (t, k) => Math.sqrt(Math.max(0, 1 - ((Math.abs(t) + k) / (1 + k)) ** 2)) / Math.sqrt(1 - (k / (1 + k)) ** 2);
 export function archGeo(w, h, o, sp, ri, dp, k = 0, n = 10, sill = 0, both = false) {
   return once(['a', w, h, o, sp, ri, dp, k, n, sill, both].join(), () => {
     const f = new Faces(), e = o / 2, X = i => -e * Math.cos(Math.PI * i / n), Y = i => sp + ri * arc(X(i) / e, k), wall = (z, s) => { const Q = (a, b, c, d) => s > 0 ? f.quad(a, b, c, d) : f.quad(b, a, d, c); Q([-w / 2, 0, z], [-e, 0, z], [-e, h, z], [-w / 2, h, z]); Q([e, 0, z], [w / 2, 0, z], [w / 2, h, z], [e, h, z]); if (sill) Q([-e, 0, z], [e, 0, z], [e, sill, z], [-e, sill, z]); for (let i = 0; i < n; i++) Q([X(i), Y(i), z], [X(i + 1), Y(i + 1), z], [X(i + 1), h, z], [X(i), h, z]); };
