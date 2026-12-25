@@ -15,6 +15,12 @@ To open it on a phone on the same Wi-Fi, use `npm run dev -- --host`.
 
 `npm run build` writes the finished site to `dist/`, and `npm run preview` serves that build locally.
 
+## Hosting
+
+The finished game is a folder of plain files, so any host can serve `dist/`: Vercel, AWS S3 with CloudFront, or another web server.
+
+On Vercel, the live site counts visitors with Vercel Web Analytics. It has to be switched on once in the project's Analytics tab. `src/analytics.js` is the only file that knows about it. Builds made anywhere else leave it out by themselves, so moving to another host needs no change in the code.
+
 ## Story
 
 **Kanpur ka Boss** has eight missions and an ending. You arrive at Kanpur Central with one bag and no money. From there you deliver laddus, steal back an SUV, race on The Mall Road, drift at Green Park, shake off the police, break up a gang's stalls in a five-minute bawaal and chase Dabbu Don to the Ganga Barrage.

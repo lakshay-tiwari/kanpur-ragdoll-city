@@ -1,3 +1,4 @@
+import './analytics.js';
 import { saved, breathe, pieces, grab } from './boot.js'; import { SOUND, loops } from './engines.js'; import { CARS, loadCars } from './carsound.js';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
