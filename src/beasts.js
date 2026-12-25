@@ -1,7 +1,7 @@
 // Cows, goats and street dogs: they doze, graze, wander and get out of the way in their own time
 import RAPIER from '@dimforge/rapier3d-compat';
 import { RNG, Pool, clamp, damp, angDiff } from './util.js';
-import { city } from './city.js'; import { roadAt, along, tilesNear, tile } from './net.js';
+import { city } from './city.js'; import { roadAt, along, tilesNear, tile, wetAt } from './net.js';
 import { groundAt } from './peds.js';
 import { GR, grp } from './people.js';
 import { thing, beastMat } from './things.js';
@@ -18,7 +18,7 @@ export class Beasts {
     G.cows = this.list.filter(c => c.kind === 'cow');
   }
   // a place by the kerb, for cows now and then on the street itself; near and far count from the player
-  spot(k, near, far) { const f = this.G.focus, E = tilesNear(f.x, f.z, far).flatMap(([, i, j]) => tile(i, j).edges).filter(e => e.len > 20); for (let t = 0; t < 40 && E.length; t++) { const e = r.pick(E), side = r.chance(.5) ? 1 : -1, o = along(e, r.range(8, e.len - 8), side * (e.w / 2 + (k === 'cow' && r.chance(.5) ? -1.3 : e.k > 3 ? -.4 : r.range(.5, e.walk)))), d = Math.hypot(o.x - f.x, o.z - f.z); if (d > near && d < far && this.clear(o.x, o.z, .6)) return [o.x, o.z]; } return null; }
+  spot(k, near, far) { const f = this.G.focus, E = tilesNear(f.x, f.z, far).flatMap(([, i, j]) => tile(i, j).edges).filter(e => e.len > 20); for (let t = 0; t < 40 && E.length; t++) { const e = r.pick(E), side = r.chance(.5) ? 1 : -1, o = along(e, r.range(8, e.len - 8), side * (e.w / 2 + (k === 'cow' && r.chance(.5) ? -1.3 : e.k > 3 ? -.4 : r.range(.5, e.walk)))), d = Math.hypot(o.x - f.x, o.z - f.z); if (d > near && d < far && this.clear(o.x, o.z, .6) && !(wetAt(o.x, o.z) && !(roadAt(o.x, o.z)?.out < 0))) return [o.x, o.z]; } return null; }
   // animals left far behind turn up again further along the way
   roam() { const f = this.G.focus; for (const c of this.list) { if (Math.hypot(c.p.x - f.x, c.p.z - f.z) < 170) continue; const q = this.spot(c.kind, 70, 140); if (!q || this.G.inView(q[0], 1, q[1], 2)) continue; c.p.x = c.hx = q[0]; c.p.z = c.hz = q[1]; c.p.y = groundAt(q[0], q[1]); c.st = 'stand'; c.lie = 0; c.t = 5; break; } }
   add(kind, x, z, y) {

@@ -1,6 +1,6 @@
 # Kanpur Ragdoll City
 
-A 3D ragdoll sandbox set in a Kanpur-style city. Run through the bazaar, borrow an auto, spill a few thelas, and don't argue with the cows. It runs in the browser on desktop and phones.
+A 3D ragdoll sandbox with a story, set in a Kanpur-style city. Run through the bazaar, borrow an auto, spill a few thelas, and don't argue with the cows. It runs in the browser on desktop and phones.
 
 Built with [three.js](https://threejs.org), [Rapier](https://rapier.rs) physics and [Vite](https://vite.dev).
 
@@ -15,12 +15,36 @@ To open it on a phone on the same Wi-Fi, use `npm run dev -- --host`.
 
 `npm run build` writes the finished site to `dist/`, and `npm run preview` serves that build locally.
 
+## Story
+
+**Kanpur ka Boss** has eight missions and an ending. You arrive at Kanpur Central with one bag and no money. From there you deliver laddus, steal back an SUV, race on The Mall Road, drift at Green Park, shake off the police, break up a gang's stalls in a five-minute bawaal and chase Dabbu Don to the Ganga Barrage.
+
+Every mission earns one to three stars, and the stars decide your rank at the end. Progress is saved in the browser, and finished missions can be played again. Free play is open from the start.
+
+All people in the story are made up.
+
+## Police
+
+In free play the police react to what you do. Hitting people, stealing vehicles, breaking things and throwing bombs add up to one to five stars.
+
+| Stars | What follows |
+| --- | --- |
+| 1 | One car, and any constable who sees you |
+| 2 | A second car that tries to get ahead of you |
+| 3 | Faster cars; one overtakes and brakes in front of you |
+| 4 | Officers close a street ahead of you |
+| 5 | Everything they have, and two closed streets |
+
+To lose them, get out of their sight and stay hidden. The bar under the stars shows how long, and the red circle on the round map shows where they are looking. Each time it runs out you lose one star; a new crime starts it again. If they catch you, you pay a fine in points and walk out into an open street nearby.
+
+Low, Medium and High graphics allow three, four and five police cars at a time. In the story, only missions 6 and 7 have police.
+
 ## Controls
 
 | Key | Action |
 | --- | --- |
 | W A S D, mouse | Move, look |
-| Shift, Space | Run, jump |
+| Shift, Space | Run, jump; in a vehicle turbo, drift |
 | Left click | Punch, throw |
 | Right click or F | Grab |
 | E | Take or leave a vehicle |
