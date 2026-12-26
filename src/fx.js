@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { U } from './materials.js'; import { fbm } from './util.js';
 // Fire, smoke, dust and water. Each puff is a lit, billowing card that cools from flame to smoke and then dissolves; cards are drawn far to near.
-const N = 900, PUFF = 0, GLOW = 1, STREAK = 2, R = Math.random, rr = (a, b) => a + (b - a) * R();
+const N = 900, PUFF = 0, GLOW = 1, STREAK = 2, DROP = 3, R = Math.random, rr = (a, b) => a + (b - a) * R();
 const BASE = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, s0: .3, s1: 1, c: [.5, .5, .5], a: .5, g: 0, k: 1, heat: 0, cool: .4, kind: PUFF, wait: 0, floor: -99, spin: 0 };
 // four cauliflower shapes with their surface direction, so the sun can light one side
 function puffs() {
@@ -18,12 +18,13 @@ export class FX {
     this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uPuff: { value: puffs() }, uSunC: { value: new THREE.Color(4, 4, 4) }, uEx: { value: 1.3 }, uGA: U.uGA, uGB: U.uGB, uGrid: U.uGrid, uSk0: U.uSk0, uNight: U.uNight, uSunDir: U.uSunDir, uFogCol: U.uFogCol, uFogD: U.uFogD },
       vertexShader: `precision highp sampler3D; attribute vec4 iP, iC, iK, iV; varying vec2 vQ, vR; varying vec4 vC; varying vec4 vK; varying vec3 vA, vS, vD; varying float vY, vF, vN; uniform sampler3D uGA, uGB; uniform vec4 uGrid; uniform vec3 uSk0, uSunC, uSunDir; uniform float uNight, uFogD;
         void main() { vQ = position.xy + .5; vC = iC; vK = iK; vec4 m = viewMatrix * vec4( iP.xyz, 1.0 ); vec2 q = position.xy; vR = vec2( cos( iK.x ), sin( iK.x ) );
-          if ( iK.w > 7.5 ) { vec3 v = ( viewMatrix * vec4( iV.xyz, 0.0 ) ).xyz; float l = length( v.xy ) + 1e-4; vec2 d = v.xy / l; m.xy += d * q.x * ( iP.w + l * .04 ) + vec2( -d.y, d.x ) * q.y * iP.w; } else { m.xy += mat2( vR.x, vR.y, -vR.y, vR.x ) * q * iP.w; m.z += iP.w * .2; }
+          if ( iK.w > 7.5 ) { /* sparks, and drops of spit */ vec3 v = ( viewMatrix * vec4( iV.xyz, 0.0 ) ).xyz; float l = length( v.xy ) + 1e-4; vec2 d = v.xy / l; m.xy += d * q.x * ( iP.w + l * ( iK.w > 11.5 ? .013 : .04 ) ) + vec2( -d.y, d.x ) * q.y * iP.w; } else { m.xy += mat2( vR.x, vR.y, -vR.y, vR.x ) * q * iP.w; m.z += iP.w * .2; }
           gl_Position = projectionMatrix * m; vN = smoothstep( .5, 1.5, -m.z / clamp( iP.w, .4, 2.0 ) ); /* a puff right before the camera fades, or it would flash over half the screen */ vY = iP.y - iV.w + ( vec4( m.xyz - ( viewMatrix * vec4( iP.xyz, 1.0 ) ).xyz, 0.0 ) * viewMatrix ).y;
           vec3 gq = vec3( ( iP.x - uGrid.x ) * uGrid.z, ( iP.z - uGrid.y ) * uGrid.w, log( max( iP.y, 0.0 ) * .625 + 1.0 ) * .3125 ); float gV = texture( uGA, gq ).r; vA = gV * uSk0 + mix( ( 1.0 - gV ) * 1.3, .62, uNight * uNight ) * texture( uGB, gq ).rgb; vS = uSunC * .318 * smoothstep( .3, .75, gV ); vD = ( viewMatrix * vec4( uSunDir, 0.0 ) ).xyz; vF = 1.0 - exp( m.z * uFogD ); }`,
       fragmentShader: `varying vec2 vQ, vR; varying vec4 vC; varying vec4 vK; varying vec3 vA, vS, vD; varying float vY, vF, vN; uniform sampler2D uPuff; uniform vec3 uFogCol; uniform float uEx;
         void main() { vec3 c; float a = 0.0, k = 1.0;
-          if ( vK.w > 7.5 ) { vec2 q = abs( vQ * 2.0 - 1.0 ); float s = max( 0.0, 1.0 - q.y * q.y ) * max( 0.0, 1.0 - q.x ); c = vC.rgb * s * vC.a * 16.0 / uEx; }
+          if ( vK.w > 11.5 ) { vec2 q = vQ * 2.0 - 1.0; a = smoothstep( 1.0, .55, dot( q, q ) ) * vC.a; if ( a < .01 ) discard; k = a; float hi = smoothstep( .5, .0, length( q - vec2( .1, .45 ) ) ); c = vC.rgb * ( vS * ( .55 + .35 * q.y ) + vA ) + ( vS * .16 + vA * .05 ) * hi; c = mix( c, uFogCol, vF ); }
+          else if ( vK.w > 7.5 ) { vec2 q = abs( vQ * 2.0 - 1.0 ); float s = max( 0.0, 1.0 - q.y * q.y ) * max( 0.0, 1.0 - q.x ); c = vC.rgb * s * vC.a * 16.0 / uEx; }
           else if ( vK.w > 3.5 ) { float s = max( 0.0, 1.0 - length( vQ - .5 ) * 2.0 ); c = vC.rgb * s * s * s * vC.a * smoothstep( 0.0, 2.6, vY ) / uEx; }
           else { float vr = floor( vK.w + .5 ); vec4 t = texture2D( uPuff, ( clamp( vQ, .01, .99 ) + vec2( mod( vr, 2.0 ), floor( vr * .5 ) ) ) * .5 ); float d = t.b + ( t.a - .5 ) * .5 * t.b, er = vK.z * vK.z * .8; a = smoothstep( er, er + .42, d ) * vC.a * smoothstep( 0.0, .45, vY ) * vN; if ( a < .004 ) discard; k = a;
             vec2 nn = mat2( vR.x, vR.y, -vR.y, vR.x ) * ( t.rg * 2.0 - 1.0 ); vec3 n = vec3( nn, sqrt( max( .05, 1.0 - dot( nn, nn ) ) ) ); float l = clamp( dot( n, vD ) * .62 + .38, 0.0, 1.0 ); c = vC.rgb * ( vS * l * 1.25 + vA * ( .8 + .3 * n.y ) );
@@ -33,7 +34,7 @@ export class FX {
           #include <colorspace_fragment>
           gl_FragColor = vec4( gl_FragColor.rgb * k, a ); }` });
     const m = new THREE.Mesh(g, this.mat); m.frustumCulled = false; m.renderOrder = 9; scene.add(m); this.mesh = m; }
-  put(o) { const p = Object.assign(this.P[this.i = (this.i + 1) % N], BASE, o); p.max = p.life; p.r = R() * 6.283; p.spin = o.spin ?? rr(-.5, .5); p.v = R() * 4 | 0; }
+  put(o) { const p = Object.assign(this.P[this.i = (this.i + 1) % N], BASE, o); p.max = p.life; p.r = R() * 6.283; p.spin = o.spin ?? rr(-.5, .5); p.v = R() * 4 | 0; return p; }
   dust(p, n = 6) { for (let i = 0; i < n; i++) { const a = R() * 6.283, v = rr(.3, 2); this.put({ x: p.x, y: p.y, z: p.z, vx: Math.cos(a) * v, vy: rr(.2, 1.3), vz: Math.sin(a) * v, life: rr(.7, 1.4), s0: .3, s1: rr(1, 1.7), c: [.48, .39, .28], a: .4, k: 1.8 }); } }
   spark(p, n = 8) { for (let i = 0; i < n; i++) { const a = R() * 6.283, v = rr(1, 7); this.put({ x: p.x, y: p.y, z: p.z, vx: Math.cos(a) * v, vy: rr(1, 6), vz: Math.sin(a) * v, life: rr(.2, .5), s0: .035, s1: .015, c: [1, .5, .14], a: 1, g: 9.8, k: .3, kind: STREAK }); } }
   tyre(p) { this.put({ x: p.x, y: p.y, z: p.z, vx: rr(-.5, .5), vy: rr(.3, .9), vz: rr(-.5, .5), life: rr(.6, 1.2), s0: .3, s1: rr(1.2, 2), c: [.72, .7, .67], a: .34, k: 1.4 }); }
@@ -57,7 +58,7 @@ export class FX {
   }
   draw(cam, ex) {
     const e = cam.matrixWorldInverse.elements, L = this.L; L.length = 0; for (const p of this.P) if (p.life > 0 && p.wait <= 0) { p.d = e[2] * p.x + e[6] * p.y + e[10] * p.z; L.push(p); } L.sort((a, b) => a.d - b.d); const [A, C, K, V] = this.at.map(a => a.array); let i = 0;
-    for (const p of L) { const t = 1 - p.life / p.max, u = 1 - (1 - t) * (1 - t); A[i] = p.x; A[i + 1] = p.y; A[i + 2] = p.z; A[i + 3] = p.s0 + (p.s1 - p.s0) * u; C[i] = p.c[0]; C[i + 1] = p.c[1]; C[i + 2] = p.c[2]; C[i + 3] = p.a * Math.min(1, t * 14 + .3) * (p.kind === PUFF ? Math.min(1, (1 - t) * 3.5) : 1 - t); K[i] = p.r; K[i + 1] = p.heat * Math.max(0, 1 - t / p.cool); K[i + 2] = t; K[i + 3] = p.kind * 4 + p.v * (p.kind === PUFF ? 1 : 0); V[i] = p.vx; V[i + 1] = p.vy; V[i + 2] = p.vz; V[i + 3] = p.floor > -9 ? p.floor - .4 : p.y > -.3 ? -.05 : -9; i += 4; }
+    for (const p of L) { const t = 1 - p.life / p.max, u = 1 - (1 - t) * (1 - t); A[i] = p.x; A[i + 1] = p.y; A[i + 2] = p.z; A[i + 3] = p.s0 + (p.s1 - p.s0) * u; C[i] = p.c[0]; C[i + 1] = p.c[1]; C[i + 2] = p.c[2]; C[i + 3] = p.a * Math.min(1, t * 14 + .3) * (p.kind === PUFF ? Math.min(1, (1 - t) * 3.5) : p.kind === DROP ? 1 : 1 - t); K[i] = p.r; K[i + 1] = p.heat * Math.max(0, 1 - t / p.cool); K[i + 2] = t; K[i + 3] = p.kind * 4 + p.v * (p.kind === PUFF ? 1 : 0); V[i] = p.vx; V[i + 1] = p.vy; V[i + 2] = p.vz; V[i + 3] = p.floor > -9 ? p.floor - .4 : p.y > -.3 ? -.05 : -9; i += 4; }
     this.g.instanceCount = L.length; this.mesh.visible = L.length > 0; this.mat.uniforms.uEx.value = ex; if (L.length) for (const a of this.at) { a.clearUpdateRanges(); a.addUpdateRange(0, i); a.needsUpdate = true; }
   }
 }
