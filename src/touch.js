@@ -37,7 +37,7 @@ export function touchControls(G, { pause }) {
   };
   const rest = () => { K.ax = K.ay = 0; K.run = false; knob.style.transform = ''; stick.style.left = stick.style.top = ''; stick.classList.remove('on', 'run'); };
   // buttons that act once, and buttons that count for as long as they are held
-  const ONCE = { punch: () => G.player.punch(), grab: () => G.player.grab(), bomb: () => G.act('KeyG'), use: () => G.act('KeyE'), horn: () => G.act('KeyH'), slow: () => { G.act('KeyQ'); btn.slow.classList.toggle('lit', G.slow()); } }, HOLD = { jump: 'jump', drift: 'jump', brake: 'brk', go: 'fwd', rev: 'back', left: 'left', right: 'right' }, PAIR = { go: 'rev', rev: 'go', left: 'right', right: 'left' };
+  const ONCE = { punch: () => G.player.punch(), grab: () => G.player.grab(), bomb: () => G.act('KeyG'), spit: () => G.act('KeyT'), use: () => G.act('KeyE'), horn: () => G.act('KeyH'), slow: () => { G.act('KeyQ'); btn.slow.classList.toggle('lit', G.slow()); } }, HOLD = { jump: 'jump', drift: 'jump', brake: 'brk', go: 'fwd', rev: 'back', left: 'left', right: 'right' }, PAIR = { go: 'rev', rev: 'go', left: 'right', right: 'left' };
   // thumbs are not exact: a touch just beside a driving button counts for it, and sliding goes over to whichever of the two is closer
   const gap = (a, e) => { const q = btn[a].getBoundingClientRect(); return Math.hypot(e.clientX - q.left - q.width / 2, e.clientY - q.top - q.height / 2) - q.width / 2; }, beside = e => { let b = null, m = 30; if (G.player.car) for (const a in PAIR) { const d = gap(a, e); if (d < m) { m = d; b = btn[a]; } } return b; };
   const press = (f, b) => { f.b = b; b.classList.add('down'); f.key = HOLD[b.dataset.a]; if (f.key) { held.set(f.key, (held.get(f.key) || 0) + 1); K[f.key] = true; } }, lift = f => { if (f.key) { const n = held.get(f.key) - 1; held.set(f.key, n); if (n <= 0) K[f.key] = false; } if (f.b) f.b.classList.remove('down'); f.key = null; };
@@ -51,7 +51,7 @@ export function touchControls(G, { pause }) {
   pad.addEventListener('pointerdown', e => {
     const b = e.target.closest('[data-a]') || beside(e); if (b === btn.pause || b === btn.map) return; e.preventDefault(); if (!G.live) return; const [x, y] = at(e), f = { x, y, kind: 'look' };
     if (b) { // punching, jumping and throwing thumbs may slide on to look around; pedals must not swing the camera
-      const a = b.dataset.a; press(f, b); if (PAIR[a]) f.kind = 'pair'; else if (HOLD[a]) { if (a !== 'jump') f.kind = 'button'; } else if (!['punch', 'bomb', 'grab'].includes(a)) f.kind = 'button';
+      const a = b.dataset.a; press(f, b); if (PAIR[a]) f.kind = 'pair'; else if (HOLD[a]) { if (a !== 'jump') f.kind = 'button'; } else if (!['punch', 'bomb', 'grab', 'spit'].includes(a)) f.kind = 'button';
     } else if (!G.player.car && x < stage.clientWidth * .42 && ![...fingers.values()].some(q => q.kind === 'stick')) { f.kind = 'stick'; stick.classList.add('on'); f.x = clamp(x, R + 14, stage.clientWidth); f.y = clamp(y, R + 14, stage.clientHeight - R - 14); stick.style.left = f.x + 'px'; stick.style.top = f.y + 'px'; }
     fingers.set(e.pointerId, f); try { pad.setPointerCapture(e.pointerId); } catch { /* the finger is already gone */ } if (f.kind === 'stick') move(x - f.x, y - f.y); if (b && ONCE[b.dataset.a]) ONCE[b.dataset.a]();
   });

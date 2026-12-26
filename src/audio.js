@@ -33,6 +33,10 @@ export const audio = {
   splash(v) { audio.noise(1500, .6, .5 * v, .9, 'bandpass', 500); },
   door(v) { if (audio.gate('door', 90)) { audio.noise(v > .8 ? 520 : 1500, 1.1, .5 * v, .09, 'bandpass'); audio.tone(v > .8 ? 135 : 210, v > .8 ? 58 : 150, .42 * v, .12, 'triangle'); audio.noise(3200, 3, .1 * v, .03, 'bandpass'); } },
   step(v) { audio.noise(340, .8, .34 * v, .11); },
+  // paan: clearing the throat, spitting, and the wet slap where it lands
+  hawk(v) { if (audio.gate('hawk', 200)) { audio.noise(620, 2.2, .26 * v, .13, 'bandpass', 1050); audio.noise(240, 3, .3 * v, .15, 'bandpass', 170); } },
+  thoo(v) { if (audio.gate('thoo', 90)) { audio.noise(2900, .8, .42 * v, .07, 'bandpass', 1500); audio.noise(900, 1.1, .3 * v, .13, 'bandpass', 420); audio.tone(210, 130, .1 * v, .1, 'triangle'); } },
+  splat(v) { if (audio.gate('splat', 50)) { audio.noise(1250, .9, .34 * v, .08, 'bandpass', 380); audio.noise(320, .8, .26 * v, .06); } },
   whoosh() { audio.noise(700, 1.2, .2, .22, 'bandpass', 1900); },
   // every kind has its own horn: [pitches, [start, length] of each blow, wave, brightness, strength]
   horn(v, type) { if (!audio.gate('horn', 160)) return; const [f, blow, wave, bp, g] = HORN[type] || HORN.hatch; for (const [at, len, up = 1] of blow) for (const q of f) audio.blow(q * up, v * g * .8, len, wave, at, bp); },

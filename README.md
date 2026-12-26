@@ -63,6 +63,7 @@ Low, Medium and High graphics allow three, four and five police cars at a time. 
 | Right click or F | Grab |
 | E | Take or leave a vehicle |
 | G | Sutli bomb |
+| T | Thook: spit paan |
 | Q | Slow motion |
 | H | Horn |
 | M | City map |
