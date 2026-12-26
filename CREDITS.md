@@ -32,6 +32,10 @@ All of them were resized, tinted and blended with textures painted in code.
 
 All other sounds are made in code.
 
+## Font
+
+The name on the start page is drawn with the outlines of Noto Serif Display (SIL Open Font License 1.1, https://fonts.google.com/noto).
+
 ## Map data
 
 Streets, railway, metro lines and water come from OpenStreetMap: © OpenStreetMap contributors, available under the Open Database License (https://www.openstreetmap.org/copyright). `public/map/kanpur.json` and `public/map/lucknow.json` are made from that data, with distances shortened to a quarter; the highway between the two cities is shortened further. Side streets and house plots are filled in by a program.
