@@ -1,0 +1,15 @@
+{
+  "redirects": [
+    {
+      "source": "/:path(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "bhaukal.vercel.app"
+        }
+      ],
+      "destination": "https://bhaukal.lakshya-tiwari.dev/:path*",
+      "statusCode": 307
+    }
+  ]
+}
